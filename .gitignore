@@ -6,9 +6,12 @@ data/docs-index.db
 data/chromadb/
 data/projects.db
 data/messages.db
+data/*.db-shm
+data/*.db-wal
 
 # Cloned third-party repos (re-cloned via clone scripts)
 docs/
+mcp-phonebooks
 mcp-phonebooks/
 
 # Test results (generated, re-run with tests/)
