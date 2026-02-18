@@ -1,0 +1,691 @@
+#!/usr/bin/env python3
+"""
+index-docs — Build a searchable index over the local documentation library.
+
+Creates two indexes from the docs/ directory:
+  1. SQLite FTS5 index (keyword/full-text search) → data/docs-index.db
+  2. ChromaDB vector index (semantic search)       → data/chromadb/
+
+The FTS5 index is always built. The ChromaDB index is built if chromadb
+is installed (it includes a built-in embedding model).
+
+Usage:
+    ./tools/index-docs build          # Build/rebuild both indexes
+    ./tools/index-docs build --fts    # Build only FTS5 index
+    ./tools/index-docs build --vec    # Build only vector index
+    ./tools/index-docs search <query> # Hybrid search (FTS5 + vector)
+    ./tools/index-docs search <query> --fts   # FTS5 only
+    ./tools/index-docs search <query> --vec   # Vector only
+    ./tools/index-docs stats          # Show index statistics
+    ./tools/index-docs libs           # List all indexed libraries
+
+Part of the OfflineMPCs self-hosted stack.
+Replaces Context7's resolve-library-id + get-library-docs.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import sqlite3
+import sys
+import time
+from pathlib import Path
+
+# ── Paths ─────────────────────────────────────────────────────────────
+# All paths are relative to the OfflineMPCs root directory.
+BASE = Path(__file__).resolve().parent.parent
+DOCS_DIR = BASE / "docs"
+DATA_DIR = BASE / "data"
+FTS_DB = DATA_DIR / "docs-index.db"
+CHROMA_DIR = DATA_DIR / "chromadb"
+
+# File extensions we index (same set Context7 processes)
+INDEXABLE_EXTENSIONS = {".md", ".mdx", ".txt", ".rst"}
+
+# Maximum chunk size in characters (~100 tokens ≈ 400 chars).
+# Chunks are split at paragraph boundaries within this limit.
+CHUNK_SIZE = 1500
+CHUNK_OVERLAP = 200
+
+# ── Chunking ──────────────────────────────────────────────────────────
+
+def chunk_text(text, source_path):
+    """
+    Split a document into overlapping chunks suitable for indexing.
+
+    Each chunk is a dict with:
+      - text: the chunk content
+      - source: relative path to the file
+      - library: the library name (e.g., "next.js")
+      - category: the category (e.g., "javascript")
+      - chunk_id: a deterministic hash for deduplication
+
+    Chunks are split at paragraph boundaries (double newlines) to
+    preserve readability. If a single paragraph exceeds CHUNK_SIZE,
+    it's split at sentence boundaries instead.
+    """
+    # Extract library info from path: docs/<category>/<library>/...
+    rel_path = str(source_path.relative_to(DOCS_DIR))
+    parts = rel_path.split(os.sep)
+    category = parts[0] if len(parts) > 0 else "unknown"
+    library = parts[1] if len(parts) > 1 else "unknown"
+
+    # Split into paragraphs (double newlines)
+    paragraphs = re.split(r"\n\s*\n", text)
+    chunks = []
+    current = ""
+
+    for para in paragraphs:
+        para = para.strip()
+        if not para:
+            continue
+
+        # If adding this paragraph would exceed the chunk size, save current chunk
+        if current and len(current) + len(para) + 2 > CHUNK_SIZE:
+            chunks.append(current.strip())
+            # Keep overlap from the end of the current chunk
+            if len(current) > CHUNK_OVERLAP:
+                current = current[-CHUNK_OVERLAP:] + "\n\n" + para
+            else:
+                current = para
+        else:
+            current = current + "\n\n" + para if current else para
+
+    # Don't forget the last chunk
+    if current.strip():
+        chunks.append(current.strip())
+
+    # Build chunk dicts with metadata
+    result = []
+    for i, chunk_text in enumerate(chunks):
+        # Skip very short chunks (likely just headers or whitespace)
+        if len(chunk_text) < 50:
+            continue
+
+        chunk_id = hashlib.md5(f"{rel_path}:{i}:{chunk_text[:100]}".encode()).hexdigest()
+        result.append({
+            "text": chunk_text,
+            "source": rel_path,
+            "library": library,
+            "category": category,
+            "chunk_id": chunk_id,
+        })
+
+    return result
+
+
+def collect_documents():
+    """
+    Walk the docs/ directory and yield (path, text) for every indexable file.
+    Skips binary files, hidden directories, and node_modules.
+    """
+    skip_dirs = {".git", "node_modules", "__pycache__", ".venv", "vendor"}
+    count = 0
+
+    for root, dirs, files in os.walk(DOCS_DIR):
+        # Prune directories we don't want to recurse into
+        dirs[:] = [d for d in dirs if d not in skip_dirs and not d.startswith(".")]
+
+        for fname in files:
+            ext = Path(fname).suffix.lower()
+            if ext not in INDEXABLE_EXTENSIONS:
+                continue
+
+            fpath = Path(root) / fname
+            try:
+                text = fpath.read_text(encoding="utf-8", errors="ignore")
+                if len(text.strip()) < 50:
+                    continue
+                count += 1
+                yield fpath, text
+            except (OSError, UnicodeDecodeError):
+                continue
+
+    if count == 0:
+        print(f"  Warning: No indexable files found in {DOCS_DIR}")
+
+# ── FTS5 Index ────────────────────────────────────────────────────────
+
+def build_fts_index(force=False):
+    """
+    Build a SQLite FTS5 full-text search index over all doc chunks.
+
+    Creates two tables:
+      - chunks: stores the actual text and metadata
+      - chunks_fts: FTS5 virtual table for fast text search
+
+    FTS5 supports ranked search (BM25), phrase queries, and prefix
+    queries out of the box.
+    """
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+    if FTS_DB.exists() and not force:
+        print(f"  FTS index already exists at {FTS_DB}")
+        print("  Use --force to rebuild")
+        return
+
+    print("  Building FTS5 index...")
+    start = time.time()
+
+    conn = sqlite3.connect(str(FTS_DB))
+    cur = conn.cursor()
+
+    # Create tables
+    cur.executescript("""
+        DROP TABLE IF EXISTS chunks_fts;
+        DROP TABLE IF EXISTS chunks;
+        DROP TABLE IF EXISTS libraries;
+
+        -- Main chunk storage
+        CREATE TABLE chunks (
+            id INTEGER PRIMARY KEY,
+            chunk_id TEXT UNIQUE,
+            text TEXT NOT NULL,
+            source TEXT NOT NULL,
+            library TEXT NOT NULL,
+            category TEXT NOT NULL
+        );
+
+        -- FTS5 virtual table for full-text search
+        -- content= syncs with the chunks table
+        CREATE VIRTUAL TABLE chunks_fts USING fts5(
+            text,
+            source,
+            library,
+            content=chunks,
+            content_rowid=id,
+            tokenize='porter unicode61'
+        );
+
+        -- Library summary table
+        CREATE TABLE libraries (
+            name TEXT PRIMARY KEY,
+            category TEXT NOT NULL,
+            chunk_count INTEGER DEFAULT 0,
+            file_count INTEGER DEFAULT 0,
+            indexed_at TEXT NOT NULL
+        );
+    """)
+
+    # Index all documents
+    total_chunks = 0
+    total_files = 0
+    lib_stats = {}
+
+    for fpath, text in collect_documents():
+        chunks = chunk_text(text, fpath)
+        total_files += 1
+
+        for chunk in chunks:
+            cur.execute(
+                "INSERT OR IGNORE INTO chunks (chunk_id, text, source, library, category) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (chunk["chunk_id"], chunk["text"], chunk["source"],
+                 chunk["library"], chunk["category"])
+            )
+            total_chunks += 1
+
+            # Track per-library stats
+            lib = chunk["library"]
+            if lib not in lib_stats:
+                lib_stats[lib] = {"category": chunk["category"], "chunks": 0, "files": set()}
+            lib_stats[lib]["chunks"] += 1
+            lib_stats[lib]["files"].add(chunk["source"])
+
+        # Progress indicator every 100 files
+        if total_files % 100 == 0:
+            print(f"    ...{total_files} files, {total_chunks} chunks")
+
+    # Populate the FTS index from chunks table
+    cur.execute("INSERT INTO chunks_fts(chunks_fts) VALUES('rebuild')")
+
+    # Populate library summary
+    for lib, stats in lib_stats.items():
+        cur.execute(
+            "INSERT OR REPLACE INTO libraries (name, category, chunk_count, file_count, indexed_at) "
+            "VALUES (?, ?, ?, ?, datetime('now'))",
+            (lib, stats["category"], stats["chunks"], len(stats["files"]))
+        )
+
+    conn.commit()
+    conn.close()
+
+    elapsed = time.time() - start
+    print(f"  Done: {total_chunks} chunks from {total_files} files "
+          f"across {len(lib_stats)} libraries ({elapsed:.1f}s)")
+    print(f"  Index: {FTS_DB}")
+
+
+def search_fts(query, library=None, limit=10):
+    """
+    Search the FTS5 index using BM25 ranking.
+
+    Returns chunks ranked by relevance. Optionally filter by library name.
+    Supports FTS5 query syntax: phrases ("exact match"), OR, NOT, prefix*.
+    """
+    if not FTS_DB.exists():
+        print("  Error: FTS index not built. Run: ./tools/index-docs build")
+        return []
+
+    conn = sqlite3.connect(str(FTS_DB))
+    cur = conn.cursor()
+
+    # Build the FTS5 query
+    if library:
+        # Filter by library using the library column in FTS
+        fts_query = f'library:"{library}" AND ({query})'
+    else:
+        fts_query = query
+
+    try:
+        cur.execute("""
+            SELECT c.text, c.source, c.library, c.category,
+                   rank AS score
+            FROM chunks_fts fts
+            JOIN chunks c ON c.id = fts.rowid
+            WHERE chunks_fts MATCH ?
+            ORDER BY rank
+            LIMIT ?
+        """, (fts_query, limit))
+
+        results = []
+        for text, source, library, category, score in cur.fetchall():
+            results.append({
+                "text": text,
+                "source": source,
+                "library": library,
+                "category": category,
+                "score": round(score, 4),
+                "method": "fts5",
+            })
+        return results
+
+    except sqlite3.OperationalError as e:
+        # FTS5 query syntax error — fall back to simple query
+        print(f"  FTS query error: {e}")
+        print(f"  Trying simple query...")
+        cur.execute("""
+            SELECT c.text, c.source, c.library, c.category, rank
+            FROM chunks_fts fts
+            JOIN chunks c ON c.id = fts.rowid
+            WHERE chunks_fts MATCH ?
+            ORDER BY rank
+            LIMIT ?
+        """, (f'"{query}"', limit))
+
+        results = []
+        for text, source, library, category, score in cur.fetchall():
+            results.append({
+                "text": text, "source": source, "library": library,
+                "category": category, "score": round(score, 4), "method": "fts5",
+            })
+        return results
+    finally:
+        conn.close()
+
+# ── Vector Index (ChromaDB) ───────────────────────────────────────────
+
+def has_chromadb():
+    """Check if ChromaDB is installed."""
+    try:
+        import chromadb
+        return True
+    except ImportError:
+        return False
+
+
+def build_vector_index(force=False):
+    """
+    Build a ChromaDB vector index over all doc chunks.
+
+    Uses ChromaDB's built-in embedding model (all-MiniLM-L6-v2) to
+    create vector embeddings for each chunk. This enables semantic
+    search — finding documents by meaning, not just keywords.
+
+    The index is stored on disk at data/chromadb/ and persists across
+    sessions. ChromaDB runs embedded (no server process needed).
+    """
+    if not has_chromadb():
+        print("  ChromaDB not installed. Skipping vector index.")
+        print("  Install with: pip install chromadb")
+        return
+
+    import chromadb
+
+    CHROMA_DIR.mkdir(parents=True, exist_ok=True)
+
+    print("  Building ChromaDB vector index...")
+    print("  (This uses the built-in all-MiniLM-L6-v2 embedding model)")
+    start = time.time()
+
+    # Initialize ChromaDB with persistent storage
+    client = chromadb.PersistentClient(path=str(CHROMA_DIR))
+
+    # Delete existing collection if force rebuild
+    if force:
+        try:
+            client.delete_collection("docs")
+        except ValueError:
+            pass
+
+    # Create or get the collection
+    # ChromaDB will use its default embedding function (all-MiniLM-L6-v2)
+    collection = client.get_or_create_collection(
+        name="docs",
+        metadata={"description": "OfflineMPCs documentation library"}
+    )
+
+    # Check if already populated
+    existing = collection.count()
+    if existing > 0 and not force:
+        # Resume mode — skip chunks that are already indexed
+        print(f"  Resuming from {existing} existing chunks...")
+        existing_ids = set()
+        # Fetch existing IDs in batches
+        batch_sz = 10000
+        for offset in range(0, existing, batch_sz):
+            result = collection.get(limit=batch_sz, offset=offset, include=[])
+            existing_ids.update(result["ids"])
+        print(f"  Loaded {len(existing_ids)} existing IDs")
+    else:
+        existing_ids = set()
+
+    # Collect all chunks
+    all_chunks = []
+    total_files = 0
+    for fpath, text in collect_documents():
+        chunks = chunk_text(text, fpath)
+        all_chunks.extend(chunks)
+        total_files += 1
+        if total_files % 100 == 0:
+            print(f"    ...{total_files} files, {len(all_chunks)} chunks")
+
+    if not all_chunks:
+        print("  No documents found to index")
+        return
+
+    # Filter out already-indexed chunks (resume support)
+    if existing_ids:
+        new_chunks = [c for c in all_chunks if c["chunk_id"] not in existing_ids]
+        print(f"  Skipping {len(all_chunks) - len(new_chunks)} already-indexed chunks")
+        print(f"  Embedding {len(new_chunks)} new chunks...")
+        all_chunks = new_chunks
+
+    if not all_chunks:
+        print("  All chunks already indexed. Nothing to do.")
+        return
+
+    # ChromaDB has a batch limit — add in batches of 500
+    batch_size = 500
+    done = existing if existing_ids else 0
+    total = done + len(all_chunks)
+    for i in range(0, len(all_chunks), batch_size):
+        batch = all_chunks[i:i + batch_size]
+        collection.add(
+            ids=[c["chunk_id"] for c in batch],
+            documents=[c["text"] for c in batch],
+            metadatas=[{
+                "source": c["source"],
+                "library": c["library"],
+                "category": c["category"],
+            } for c in batch],
+        )
+        print(f"    ...embedded {done + min(i + batch_size, len(all_chunks))}/{total} chunks")
+
+    elapsed = time.time() - start
+    print(f"  Done: {len(all_chunks)} chunks from {total_files} files ({elapsed:.1f}s)")
+    print(f"  Index: {CHROMA_DIR}")
+
+
+def search_vector(query, library=None, limit=10):
+    """
+    Semantic search using ChromaDB vector similarity.
+
+    Finds documents by meaning — "how to handle auth in middleware" will
+    find docs about authentication even if they don't contain those
+    exact words. Returns results ranked by cosine similarity.
+    """
+    if not has_chromadb():
+        print("  ChromaDB not installed. Use --fts for keyword search.")
+        return []
+
+    import chromadb
+
+    if not CHROMA_DIR.exists():
+        print("  Error: Vector index not built. Run: ./tools/index-docs build")
+        return []
+
+    client = chromadb.PersistentClient(path=str(CHROMA_DIR))
+
+    try:
+        collection = client.get_collection("docs")
+    except ValueError:
+        print("  Error: Vector index not built. Run: ./tools/index-docs build")
+        return []
+
+    # Build query filter for library
+    where = {"library": library} if library else None
+
+    results = collection.query(
+        query_texts=[query],
+        n_results=limit,
+        where=where,
+    )
+
+    output = []
+    for i in range(len(results["ids"][0])):
+        output.append({
+            "text": results["documents"][0][i],
+            "source": results["metadatas"][0][i]["source"],
+            "library": results["metadatas"][0][i]["library"],
+            "category": results["metadatas"][0][i]["category"],
+            "score": round(results["distances"][0][i], 4) if results["distances"] else 0,
+            "method": "vector",
+        })
+
+    return output
+
+# ── Hybrid Search ─────────────────────────────────────────────────────
+
+def search_hybrid(query, library=None, limit=10):
+    """
+    Hybrid search combining FTS5 keyword results with vector semantic results.
+
+    Returns the union of both result sets, deduplicated by chunk_id,
+    with results from both methods interleaved. This gives you the best
+    of both worlds: exact keyword matches AND semantically similar content.
+    """
+    fts_results = search_fts(query, library=library, limit=limit)
+    vec_results = search_vector(query, library=library, limit=limit)
+
+    # Deduplicate by source+text hash, keeping the first occurrence
+    seen = set()
+    combined = []
+
+    # Interleave: take from each alternately to get a good mix
+    for results in [fts_results, vec_results]:
+        for r in results:
+            key = hashlib.md5(f"{r['source']}:{r['text'][:100]}".encode()).hexdigest()
+            if key not in seen:
+                seen.add(key)
+                combined.append(r)
+
+    return combined[:limit]
+
+# ── Stats & Info ──────────────────────────────────────────────────────
+
+def show_stats():
+    """Show index statistics."""
+    print("=== Index Statistics ===\n")
+
+    # FTS stats
+    if FTS_DB.exists():
+        conn = sqlite3.connect(str(FTS_DB))
+        cur = conn.cursor()
+        cur.execute("SELECT COUNT(*) FROM chunks")
+        chunk_count = cur.fetchone()[0]
+        cur.execute("SELECT COUNT(*) FROM libraries")
+        lib_count = cur.fetchone()[0]
+        size_mb = FTS_DB.stat().st_size / (1024 * 1024)
+        print(f"FTS5 Index: {FTS_DB}")
+        print(f"  Chunks: {chunk_count:,}")
+        print(f"  Libraries: {lib_count}")
+        print(f"  Size: {size_mb:.1f} MB")
+        conn.close()
+    else:
+        print("FTS5 Index: NOT BUILT")
+
+    print()
+
+    # Vector stats
+    if has_chromadb() and CHROMA_DIR.exists():
+        import chromadb
+        try:
+            client = chromadb.PersistentClient(path=str(CHROMA_DIR))
+            collection = client.get_collection("docs")
+            count = collection.count()
+            # Calculate directory size
+            size_mb = sum(
+                f.stat().st_size for f in CHROMA_DIR.rglob("*") if f.is_file()
+            ) / (1024 * 1024)
+            print(f"Vector Index: {CHROMA_DIR}")
+            print(f"  Chunks: {count:,}")
+            print(f"  Size: {size_mb:.1f} MB")
+        except Exception:
+            print("Vector Index: NOT BUILT")
+    elif has_chromadb():
+        print("Vector Index: NOT BUILT")
+    else:
+        print("Vector Index: ChromaDB not installed")
+
+
+def list_libraries():
+    """List all indexed libraries with chunk counts."""
+    if not FTS_DB.exists():
+        print("  Error: FTS index not built. Run: ./tools/index-docs build")
+        return
+
+    conn = sqlite3.connect(str(FTS_DB))
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT category, name, chunk_count, file_count
+        FROM libraries
+        ORDER BY category, name
+    """)
+
+    current_cat = None
+    for category, name, chunks, files in cur.fetchall():
+        if category != current_cat:
+            if current_cat is not None:
+                print()
+            print(f"  [{category}]")
+            current_cat = category
+        print(f"    {name:<30} {chunks:>6} chunks  ({files} files)")
+
+    conn.close()
+
+# ── Display ───────────────────────────────────────────────────────────
+
+def display_results(results, query):
+    """Pretty-print search results."""
+    if not results:
+        print(f"  No results for: {query}")
+        return
+
+    print(f"  Found {len(results)} results for: {query}\n")
+    for i, r in enumerate(results, 1):
+        method_tag = f"[{r['method']}]"
+        print(f"  ── Result {i} {method_tag} ──────────────────────")
+        print(f"  Library:  {r['library']} ({r['category']})")
+        print(f"  Source:   {r['source']}")
+        print(f"  Score:    {r['score']}")
+        print()
+        # Show first 500 chars of the chunk
+        text = r["text"][:500]
+        if len(r["text"]) > 500:
+            text += "..."
+        # Indent the text
+        for line in text.split("\n"):
+            print(f"    {line}")
+        print()
+
+# ── CLI ───────────────────────────────────────────────────────────────
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Build and search the local documentation index",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Examples:
+  ./tools/index-docs build                  # Build both indexes
+  ./tools/index-docs build --fts            # Build only FTS5
+  ./tools/index-docs build --vec            # Build only vector
+  ./tools/index-docs build --force          # Force rebuild
+  ./tools/index-docs search "middleware"    # Hybrid search
+  ./tools/index-docs search "auth" --lib nextjs  # Search in one library
+  ./tools/index-docs search "auth" --vec    # Semantic search only
+  ./tools/index-docs stats                  # Show index stats
+  ./tools/index-docs libs                   # List indexed libraries
+        """
+    )
+
+    sub = parser.add_subparsers(dest="command")
+
+    # Build command
+    build_p = sub.add_parser("build", help="Build the search indexes")
+    build_p.add_argument("--fts", action="store_true", help="Build only FTS5 index")
+    build_p.add_argument("--vec", action="store_true", help="Build only vector index")
+    build_p.add_argument("--force", action="store_true", help="Force rebuild (delete existing)")
+
+    # Search command
+    search_p = sub.add_parser("search", help="Search the documentation")
+    search_p.add_argument("query", help="Search query (natural language or keywords)")
+    search_p.add_argument("--fts", action="store_true", help="Use only FTS5 (keyword) search")
+    search_p.add_argument("--vec", action="store_true", help="Use only vector (semantic) search")
+    search_p.add_argument("--lib", help="Filter by library name")
+    search_p.add_argument("-n", "--limit", type=int, default=10, help="Max results (default: 10)")
+
+    # Stats command
+    sub.add_parser("stats", help="Show index statistics")
+
+    # Libs command
+    sub.add_parser("libs", help="List all indexed libraries")
+
+    args = parser.parse_args()
+
+    if not args.command:
+        parser.print_help()
+        sys.exit(1)
+
+    if args.command == "build":
+        print("=== Building Documentation Index ===\n")
+        # If neither --fts nor --vec specified, build both
+        build_fts = not args.vec or args.fts
+        build_vec = not args.fts or args.vec
+
+        if build_fts:
+            build_fts_index(force=args.force)
+            print()
+        if build_vec:
+            build_vector_index(force=args.force)
+
+    elif args.command == "search":
+        if args.fts:
+            results = search_fts(args.query, library=args.lib, limit=args.limit)
+        elif args.vec:
+            results = search_vector(args.query, library=args.lib, limit=args.limit)
+        else:
+            results = search_hybrid(args.query, library=args.lib, limit=args.limit)
+        display_results(results, args.query)
+
+    elif args.command == "stats":
+        show_stats()
+
+    elif args.command == "libs":
+        list_libraries()
+
+
+if __name__ == "__main__":
+    main()

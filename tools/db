@@ -1,0 +1,245 @@
+#!/bin/bash
+# ==============================================================================
+# db — Unified database tool for DuckDB and SQLite queries
+# ==============================================================================
+#
+# A thin wrapper around duckdb and sqlite3 that makes it easy to query
+# any data format from the command line. DuckDB handles analytical queries
+# on CSV/JSON/Parquet files directly (no import needed). SQLite handles
+# relational data stored in .db files.
+#
+# Part of the OfflineMPCs self-hosted stack.
+# Replaces Supabase MCP's query capabilities.
+#
+# Usage:
+#   ./tools/db query "SELECT * FROM 'data.csv' LIMIT 10"
+#   ./tools/db query "SELECT * FROM 'data.json'"
+#   ./tools/db query "SELECT * FROM read_parquet('file.parquet')"
+#   ./tools/db query "SELECT * FROM projects" --db data/projects.db
+#   ./tools/db describe data.csv
+#   ./tools/db describe data/projects.db
+#   ./tools/db tables data/projects.db
+#   ./tools/db import data.csv --into data/warehouse.db --table sales
+#   ./tools/db export "SELECT * FROM sales" --db data/warehouse.db --format csv
+#
+# Dependencies: duckdb, sqlite3 (both installed via Phase A)
+# ==============================================================================
+set -eu
+
+# ── Paths ─────────────────────────────────────────────────────────────
+BASE="$(cd "$(dirname "$0")/.." && pwd)"
+DATA_DIR="$BASE/data"
+
+# ── Helpers ───────────────────────────────────────────────────────────
+
+# Detect whether a file is SQLite or a flat file (CSV/JSON/Parquet)
+detect_engine() {
+  local file="$1"
+  case "${file##*.}" in
+    db|sqlite|sqlite3) echo "sqlite" ;;
+    csv|json|jsonl|parquet|tsv) echo "duckdb" ;;
+    *) echo "duckdb" ;;  # Default to DuckDB (handles most formats)
+  esac
+}
+
+usage() {
+  echo "Usage: $0 <command> [options]"
+  echo ""
+  echo "Commands:"
+  echo "  query <sql>                  Run a SQL query"
+  echo "  describe <file>              Show schema/structure of a file or database"
+  echo "  tables <db-file>             List all tables in a SQLite database"
+  echo "  import <file> --into <db>    Import a flat file into a SQLite table"
+  echo "  export <sql> --db <db>       Export query results to stdout"
+  echo ""
+  echo "Options:"
+  echo "  --db <path>         SQLite database to query (uses DuckDB for flat files)"
+  echo "  --format <fmt>      Output format: csv, json, table (default: table)"
+  echo "  --table <name>      Table name for import (default: derived from filename)"
+  echo ""
+  echo "Examples:"
+  echo "  $0 query \"SELECT * FROM 'sales.csv' LIMIT 10\""
+  echo "  $0 query \"SELECT count(*) FROM issues\" --db data/projects.db"
+  echo "  $0 describe users.parquet"
+  echo "  $0 tables data/projects.db"
+  echo "  $0 import data.csv --into data/warehouse.db --table sales"
+  exit 1
+}
+
+# ── Commands ──────────────────────────────────────────────────────────
+
+# Run a SQL query using DuckDB (for flat files) or SQLite (for .db files)
+cmd_query() {
+  local sql=""
+  local db=""
+  local format="table"
+
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --db)    db="$2"; shift 2 ;;
+      --format) format="$2"; shift 2 ;;
+      *)       sql="$1"; shift ;;
+    esac
+  done
+
+  if [ -z "$sql" ]; then
+    echo "Error: No SQL query provided"
+    echo "Usage: $0 query \"SELECT ...\" [--db file.db]"
+    exit 1
+  fi
+
+  if [ -n "$db" ]; then
+    # SQLite query
+    case "$format" in
+      csv)   sqlite3 -header -csv "$db" "$sql" ;;
+      json)  sqlite3 -json "$db" "$sql" ;;
+      table) sqlite3 -header -column "$db" "$sql" ;;
+    esac
+  else
+    # DuckDB query (can directly query CSV/JSON/Parquet)
+    case "$format" in
+      csv)   duckdb -csv -c "$sql" ;;
+      json)  duckdb -json -c "$sql" ;;
+      table) duckdb -c "$sql" ;;
+    esac
+  fi
+}
+
+# Show the schema/structure of a file or database
+cmd_describe() {
+  local file="$1"
+
+  if [ ! -f "$file" ]; then
+    echo "Error: File not found: $file"
+    exit 1
+  fi
+
+  local engine
+  engine=$(detect_engine "$file")
+
+  if [ "$engine" = "sqlite" ]; then
+    echo "=== SQLite Database: $file ==="
+    echo ""
+    # List all tables with their schemas
+    sqlite3 "$file" ".tables"
+    echo ""
+    for table in $(sqlite3 "$file" ".tables"); do
+      echo "--- $table ---"
+      sqlite3 "$file" ".schema $table"
+      echo ""
+      sqlite3 "$file" "SELECT COUNT(*) as row_count FROM $table;"
+      echo ""
+    done
+  else
+    echo "=== File: $file ==="
+    echo ""
+    # DuckDB SUMMARIZE gives column stats (type, min, max, nulls, etc.)
+    duckdb -c "SUMMARIZE SELECT * FROM '$file';"
+  fi
+}
+
+# List all tables in a SQLite database
+cmd_tables() {
+  local db="$1"
+
+  if [ ! -f "$db" ]; then
+    echo "Error: Database not found: $db"
+    exit 1
+  fi
+
+  echo "=== Tables in $db ==="
+  sqlite3 -header -column "$db" \
+    "SELECT name, type FROM sqlite_master WHERE type IN ('table', 'view') ORDER BY name;"
+}
+
+# Import a flat file (CSV/JSON) into a SQLite table
+cmd_import() {
+  local file=""
+  local db=""
+  local table=""
+
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --into)  db="$2"; shift 2 ;;
+      --table) table="$2"; shift 2 ;;
+      *)       file="$1"; shift ;;
+    esac
+  done
+
+  if [ -z "$file" ] || [ -z "$db" ]; then
+    echo "Error: Need both a source file and --into <database>"
+    echo "Usage: $0 import data.csv --into warehouse.db [--table name]"
+    exit 1
+  fi
+
+  # Default table name from filename (strip extension, replace hyphens)
+  if [ -z "$table" ]; then
+    table=$(basename "$file" | sed 's/\.[^.]*$//' | tr '-' '_')
+  fi
+
+  echo "Importing $file → $db (table: $table)..."
+
+  # Use DuckDB to read the file and write to SQLite
+  # DuckDB can read CSV/JSON/Parquet and attach SQLite databases
+  duckdb -c "
+    INSTALL sqlite;
+    LOAD sqlite;
+    ATTACH '$db' AS target (TYPE sqlite);
+    CREATE OR REPLACE TABLE target.$table AS SELECT * FROM '$file';
+  "
+
+  local count
+  count=$(sqlite3 "$db" "SELECT COUNT(*) FROM $table;")
+  echo "Done: $count rows imported into $table"
+}
+
+# Export query results to stdout in the specified format
+cmd_export() {
+  local sql=""
+  local db=""
+  local format="csv"
+
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --db)     db="$2"; shift 2 ;;
+      --format) format="$2"; shift 2 ;;
+      *)        sql="$1"; shift ;;
+    esac
+  done
+
+  if [ -z "$sql" ]; then
+    echo "Error: No SQL query provided"
+    exit 1
+  fi
+
+  # Route to the right engine
+  if [ -n "$db" ]; then
+    case "$format" in
+      csv)  sqlite3 -header -csv "$db" "$sql" ;;
+      json) sqlite3 -json "$db" "$sql" ;;
+    esac
+  else
+    case "$format" in
+      csv)  duckdb -csv -c "$sql" ;;
+      json) duckdb -json -c "$sql" ;;
+    esac
+  fi
+}
+
+# ── Main ──────────────────────────────────────────────────────────────
+
+if [ $# -eq 0 ]; then
+  usage
+fi
+
+CMD="$1"
+shift
+
+case "$CMD" in
+  query)    cmd_query "$@" ;;
+  describe) cmd_describe "$@" ;;
+  tables)   cmd_tables "$@" ;;
+  import)   cmd_import "$@" ;;
+  export)   cmd_export "$@" ;;
+  *)        usage ;;
+esac

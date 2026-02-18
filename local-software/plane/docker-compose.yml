@@ -1,0 +1,257 @@
+# ==============================================================================
+# Plane — Self-hosted project management (Jira replacement)
+# ==============================================================================
+#
+# Source: https://github.com/makeplane/plane
+# Docs:   https://developers.plane.so/self-hosting/methods/docker-compose
+#
+# This runs 12 containers organized in 3 layers:
+#
+#   Frontend (3):
+#     - web          — Main project management UI
+#     - space        — Public/shared project views
+#     - admin        — Admin dashboard for instance settings
+#
+#   Backend (5):
+#     - api          — Core REST API (Django)
+#     - worker       — Background job processor (async tasks)
+#     - beat-worker  — Scheduled task runner (cron-like)
+#     - live         — Real-time WebSocket service
+#     - migrator     — Database migration runner (runs once, then exits)
+#
+#   Infrastructure (4):
+#     - db           — PostgreSQL 16 (all project/issue/user data)
+#     - redis        — Valkey 8 (caching, pub/sub)
+#     - mq           — RabbitMQ 3.13 (task queue for workers)
+#     - minio        — MinIO (S3-compatible local file storage)
+#     - createbuckets — One-shot container to create the MinIO bucket
+#     - proxy        — Nginx reverse proxy (routes traffic to services)
+#
+# Usage:
+#   docker compose up -d          # Start all containers in background
+#   docker compose down            # Stop and remove containers (data preserved)
+#   docker compose logs -f         # Tail logs from all containers
+#   docker compose logs api        # Tail logs from just the API
+#
+# First run:
+#   The migrator container auto-creates the database schema and exits.
+#   Navigate to http://localhost:8080 and create your admin account.
+#
+# Data persistence:
+#   All data lives in Docker volumes (pgdata, redisdata, uploads, rabbitmq_data).
+#   Running "docker compose down" preserves volumes. Only
+#   "docker compose down -v" deletes them (destructive!).
+# ==============================================================================
+
+services:
+
+  # ── Frontend Services ─────────────────────────────────────────────────
+  # These serve the browser UI. Each is a lightweight container that
+  # connects to the API backend for data.
+
+  # Main web UI — the primary interface users interact with.
+  # Shows projects, issues, cycles, modules, views, pages.
+  web:
+    image: makeplane/plane-frontend:stable
+    restart: unless-stopped
+    env_file: ./plane.env
+    depends_on:
+      - api
+
+  # Space app — handles shared/public project views and deploy previews.
+  space:
+    image: makeplane/plane-space:stable
+    restart: unless-stopped
+    env_file: ./plane.env
+    depends_on:
+      - api
+      - web
+
+  # Admin panel — instance-level settings (users, billing, configuration).
+  admin:
+    image: makeplane/plane-admin:stable
+    restart: unless-stopped
+    env_file: ./plane.env
+    depends_on:
+      - api
+      - web
+
+  # Live service — handles real-time collaboration via WebSockets
+  # (live updates, presence indicators, collaborative editing).
+  live:
+    image: makeplane/plane-live:stable
+    restart: unless-stopped
+    env_file: ./plane.env
+    depends_on:
+      - api
+      - redis
+
+  # ── Backend Services ──────────────────────────────────────────────────
+
+  # Core API — Django REST framework serving all data endpoints.
+  # Waits for the migrator to finish (database must be ready) and
+  # for Redis and RabbitMQ to be healthy.
+  api:
+    image: makeplane/plane-backend:stable
+    restart: unless-stopped
+    env_file: ./plane.env
+    depends_on:
+      migrator:
+        condition: service_completed_successfully    # DB must be migrated first
+      redis:
+        condition: service_healthy
+      mq:
+        condition: service_healthy
+    command: ./bin/docker-entrypoint-api.sh
+
+  # Background worker — processes async jobs from the RabbitMQ queue
+  # (email notifications, webhook deliveries, imports/exports, etc.).
+  worker:
+    image: makeplane/plane-backend:stable
+    restart: unless-stopped
+    env_file: ./plane.env
+    depends_on:
+      api:
+        condition: service_started
+      redis:
+        condition: service_healthy
+      mq:
+        condition: service_healthy
+    command: ./bin/docker-entrypoint-worker.sh
+
+  # Beat worker — runs scheduled/periodic tasks (like a cron scheduler).
+  # Publishes tasks to RabbitMQ on a schedule for the worker to pick up.
+  beat-worker:
+    image: makeplane/plane-backend:stable
+    restart: unless-stopped
+    env_file: ./plane.env
+    depends_on:
+      api:
+        condition: service_started
+      redis:
+        condition: service_healthy
+      mq:
+        condition: service_healthy
+    command: ./bin/docker-entrypoint-beat.sh
+
+  # Migrator — runs database migrations (Django manage.py migrate).
+  # Executes once and exits. restart: "no" ensures it doesn't loop.
+  # All other backend services wait for this to complete successfully.
+  migrator:
+    image: makeplane/plane-backend:stable
+    restart: "no"
+    env_file: ./plane.env
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ./bin/docker-entrypoint-migrator.sh
+
+  # ── Infrastructure Services ───────────────────────────────────────────
+
+  # PostgreSQL — primary data store for all projects, issues, users,
+  # workspaces, comments, and configuration.
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    volumes:
+      - pgdata:/var/lib/postgresql/data    # Persistent database storage
+    environment:
+      POSTGRES_USER: plane                 # Must match DATABASE_URL in plane.env
+      POSTGRES_PASSWORD: plane_local_pass  # Must match DATABASE_URL in plane.env
+      POSTGRES_DB: plane                   # Database name
+      PGDATA: /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "plane", "-U", "plane"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Valkey (Redis-compatible) — caching layer and pub/sub message broker.
+  # Used for session storage, real-time updates, and cache invalidation.
+  redis:
+    image: valkey/valkey:8-alpine
+    restart: unless-stopped
+    volumes:
+      - redisdata:/data    # Persistent cache (survives restarts)
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # RabbitMQ — message queue for background task processing.
+  # The API publishes jobs here; the worker consumes them.
+  mq:
+    image: rabbitmq:3.13-alpine
+    restart: unless-stopped
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq    # Persistent queue data
+    environment:
+      RABBITMQ_DEFAULT_USER: plane              # Must match plane.env
+      RABBITMQ_DEFAULT_PASS: plane_local_pass   # Must match plane.env
+      RABBITMQ_DEFAULT_VHOST: plane             # Virtual host isolation
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # MinIO — S3-compatible object storage for file uploads.
+  # Stores attachments, images, and exported files locally instead
+  # of sending them to AWS S3.
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    volumes:
+      - uploads:/data    # Persistent file storage
+    environment:
+      MINIO_ROOT_USER: access-key        # Must match AWS_ACCESS_KEY_ID in plane.env
+      MINIO_ROOT_PASSWORD: secret-key    # Must match AWS_SECRET_ACCESS_KEY in plane.env
+    command: server /data --console-address ":9090"    # Console UI on port 9090
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Bucket initializer — creates the "uploads" bucket in MinIO.
+  # Runs once after MinIO is healthy, then exits. Required because
+  # MinIO doesn't auto-create buckets.
+  createbuckets:
+    image: minio/mc:latest
+    restart: "no"
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set plane-minio http://minio:9000 access-key secret-key;
+      mc mb plane-minio/uploads --ignore-existing;
+      exit 0;
+      "
+
+  # ── Reverse Proxy ─────────────────────────────────────────────────────
+  # Nginx-based proxy that routes incoming requests to the correct service.
+  # All browser traffic goes through port 8080 → proxy → web/api/space/admin.
+  proxy:
+    image: makeplane/plane-proxy:stable
+    restart: unless-stopped
+    ports:
+      - "8080:80"    # Accessible at http://localhost:8080
+    depends_on:
+      - web
+      - api
+      - space
+      - admin
+      - live
+
+# ── Volumes ─────────────────────────────────────────────────────────────
+# Named volumes persist data across container restarts and rebuilds.
+# To back up: docker volume inspect <name> to find the mount path.
+volumes:
+  pgdata:          # PostgreSQL data directory
+  redisdata:       # Valkey/Redis persistence
+  uploads:         # MinIO file storage (attachments, images)
+  rabbitmq_data:   # RabbitMQ message queue state

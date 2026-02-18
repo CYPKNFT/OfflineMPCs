@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""
+search — Unified search tool: local docs (hybrid FTS+vector) and web search.
+
+Combines local documentation search (via index-docs) with web search
+(via ddgr or Python requests to DuckDuckGo). For local searches,
+uses hybrid search (FTS5 keyword + ChromaDB vector) when available.
+
+Part of the OfflineMPCs self-hosted stack.
+Replaces exa-mcp (9 tools) + firecrawl-mcp (8 tools).
+
+Usage:
+    ./tools/search docs "middleware authentication"           # Hybrid local search
+    ./tools/search docs "auth" --lib next.js                  # Search in one library
+    ./tools/search docs "how to set up routing" --vec         # Semantic only
+    ./tools/search docs "getServerSideProps" --fts            # Keyword only
+    ./tools/search web "python sqlite fts5 tutorial"          # Web search via DuckDuckGo
+    ./tools/search web "react server components" -n 5         # Top 5 web results
+
+Dependencies:
+    - For local search: data/docs-index.db (built by tools/index-docs)
+    - For web search: requests (pip install requests) or ddgr (brew install ddgr)
+"""
+
+import argparse
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+# ── Paths ─────────────────────────────────────────────────────────────
+BASE = Path(__file__).resolve().parent.parent
+INDEX_DOCS = BASE / "tools" / "index-docs"
+
+# ── Local Doc Search ──────────────────────────────────────────────────
+# Delegates to index-docs for the actual search logic (FTS5 + ChromaDB)
+
+def search_docs(query, library=None, mode=None, limit=10):
+    """
+    Search local documentation using the index-docs tool.
+    Supports --fts (keyword), --vec (semantic), or hybrid (default).
+    """
+    cmd = [sys.executable, str(INDEX_DOCS), "search", query, "-n", str(limit)]
+
+    if mode == "fts":
+        cmd.append("--fts")
+    elif mode == "vec":
+        cmd.append("--vec")
+
+    if library:
+        cmd.extend(["--lib", library])
+
+    result = subprocess.run(cmd, capture_output=True, text=True)
+    print(result.stdout, end="")
+    if result.stderr:
+        print(result.stderr, end="", file=sys.stderr)
+
+# ── Web Search ────────────────────────────────────────────────────────
+
+def has_ddgr():
+    """Check if ddgr (DuckDuckGo CLI) is installed."""
+    try:
+        subprocess.run(["ddgr", "--version"], capture_output=True, check=True)
+        return True
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        return False
+
+def search_web_ddgr(query, limit=10):
+    """
+    Web search using ddgr (DuckDuckGo CLI tool).
+    Returns results as JSON with title, url, and abstract.
+    """
+    result = subprocess.run(
+        ["ddgr", "--json", "--num", str(limit), query],
+        capture_output=True, text=True
+    )
+
+    if result.returncode != 0:
+        print(f"  ddgr error: {result.stderr}")
+        return
+
+    try:
+        results = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        print(f"  Failed to parse ddgr output")
+        return
+
+    if not results:
+        print(f"  No web results for: {query}")
+        return
+
+    print(f"  Found {len(results)} web results for: {query}\n")
+    for i, r in enumerate(results, 1):
+        print(f"  {i}. {r.get('title', 'No title')}")
+        print(f"     {r.get('url', '')}")
+        if r.get('abstract'):
+            abstract = r['abstract'][:200]
+            print(f"     {abstract}")
+        print()
+
+def search_web_requests(query, limit=10):
+    """
+    Web search using Python requests to DuckDuckGo's HTML endpoint.
+    Fallback when ddgr is not installed. Returns basic results.
+    """
+    try:
+        import requests
+    except ImportError:
+        print("  Error: Neither ddgr nor Python 'requests' is available.")
+        print("  Install one:")
+        print("    brew install ddgr")
+        print("    pip install requests")
+        return
+
+    # Use DuckDuckGo's lite/HTML endpoint
+    url = "https://lite.duckduckgo.com/lite/"
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; OfflineMPCs search tool)"}
+    params = {"q": query, "kl": "us-en"}
+
+    try:
+        resp = requests.post(url, data=params, headers=headers, timeout=10)
+        resp.raise_for_status()
+    except requests.RequestException as e:
+        print(f"  Web search failed: {e}")
+        return
+
+    # Parse the HTML results (basic extraction)
+    import re
+    # Find result links and snippets
+    links = re.findall(r'<a[^>]*href="([^"]*)"[^>]*class="result-link"[^>]*>([^<]*)</a>', resp.text)
+    snippets = re.findall(r'<td class="result-snippet">([^<]*)</td>', resp.text)
+
+    if not links:
+        # Try alternate parsing
+        links = re.findall(r'<a rel="nofollow" href="([^"]+)"[^>]*>([^<]+)</a>', resp.text)
+
+    if not links:
+        print(f"  No web results for: {query}")
+        print(f"  (DuckDuckGo lite may have changed format. Install ddgr for better results.)")
+        return
+
+    print(f"  Found {min(len(links), limit)} web results for: {query}\n")
+    for i, (url, title) in enumerate(links[:limit], 1):
+        print(f"  {i}. {title.strip()}")
+        print(f"     {url}")
+        if i <= len(snippets):
+            print(f"     {snippets[i-1].strip()[:200]}")
+        print()
+
+def search_web(query, limit=10):
+    """Web search — uses ddgr if available, falls back to requests."""
+    if has_ddgr():
+        search_web_ddgr(query, limit)
+    else:
+        search_web_requests(query, limit)
+
+# ── CLI ───────────────────────────────────────────────────────────────
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Unified search: local docs + web",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Examples:
+  %(prog)s docs "middleware authentication"           # Hybrid local search
+  %(prog)s docs "auth" --lib next.js                  # Search one library
+  %(prog)s docs "how to set up routing" --vec         # Semantic search only
+  %(prog)s docs "getServerSideProps" --fts            # Keyword search only
+  %(prog)s web "python sqlite fts5 tutorial"          # DuckDuckGo web search
+        """
+    )
+
+    sub = parser.add_subparsers(dest="command")
+
+    # Local docs search
+    docs = sub.add_parser("docs", help="Search local documentation (hybrid FTS+vector)")
+    docs.add_argument("query", help="Search query")
+    docs.add_argument("--lib", help="Filter by library name")
+    docs.add_argument("--fts", action="store_true", help="FTS5 keyword search only")
+    docs.add_argument("--vec", action="store_true", help="Vector semantic search only")
+    docs.add_argument("-n", "--limit", type=int, default=10, help="Max results")
+
+    # Web search
+    web = sub.add_parser("web", help="Search the web via DuckDuckGo")
+    web.add_argument("query", help="Search query")
+    web.add_argument("-n", "--limit", type=int, default=10, help="Max results")
+
+    args = parser.parse_args()
+
+    if not args.command:
+        parser.print_help()
+        sys.exit(1)
+
+    if args.command == "docs":
+        mode = "fts" if args.fts else ("vec" if args.vec else None)
+        search_docs(args.query, library=args.lib, mode=mode, limit=args.limit)
+    elif args.command == "web":
+        search_web(args.query, limit=args.limit)
+
+
+if __name__ == "__main__":
+    main()

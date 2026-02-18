@@ -1,0 +1,181 @@
+{
+  "registry_version": "1.0",
+  "generated_at": "2026-02-14",
+  "base_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs",
+  "skills": [
+    {
+      "name": "browser",
+      "path": "skills/browser/SKILL.md",
+      "description": "Web browser automation via Playwright MCP -- clicking elements, filling forms, taking screenshots, evaluating JavaScript, scraping pages, testing web apps, navigating sites, handling dialogs, uploading files, and saving PDFs. NOTE: This skill documents usage patterns for the Playwright MCP which stays as a live running MCP server. It does NOT replace the MCP.",
+      "converted_from": "https://github.com/microsoft/playwright-mcp",
+      "status": "ready",
+      "offline": false,
+      "operations_count": 26,
+      "local_dependencies": ["playwright-mcp"],
+      "test_results": {
+        "structural": "pass",
+        "dependency": "pass",
+        "functional": "pass"
+      },
+      "needs_running_service": true
+    },
+    {
+      "name": "container-ops",
+      "path": "skills/container-ops/SKILL.md",
+      "description": "Manage Docker containers, images, volumes, networks, and compose stacks. Use for building images, running services, inspecting logs, executing commands inside containers, and orchestrating multi-service applications.",
+      "converted_from": "https://github.com/docker/docker-mcp",
+      "status": "ready",
+      "offline": true,
+      "operations_count": 14,
+      "local_dependencies": ["docker", "docker-compose"],
+      "test_results": {
+        "structural": "pass",
+        "dependency": "pass",
+        "functional": "pass"
+      },
+      "needs_running_service": false
+    },
+    {
+      "name": "database",
+      "path": "skills/database/SKILL.md",
+      "description": "SQL queries, data analysis, schema management. Trigger: query database, run SQL, analyze data, create table, CSV analysis, JSON query, data pipeline",
+      "converted_from": "https://github.com/supabase-community/supabase-mcp",
+      "status": "ready",
+      "offline": true,
+      "operations_count": 15,
+      "local_dependencies": ["duckdb", "sqlite3", "python3"],
+      "test_results": {
+        "structural": "pass"
+      },
+      "needs_running_service": false
+    },
+    {
+      "name": "doc-conversion",
+      "path": "skills/doc-conversion/SKILL.md",
+      "description": "Converting documents to markdown, PDF to text, DOCX to markdown, spreadsheets to markdown tables, PPTX to markdown, image metadata extraction, audio transcription to markdown, web pages to markdown, YouTube transcript extraction, and general document processing",
+      "converted_from": "https://github.com/zcaceres/markdownify-mcp",
+      "status": "ready",
+      "offline": true,
+      "operations_count": 10,
+      "local_dependencies": ["pandoc", "docling", "curl", "yt-dlp", "whisper"],
+      "test_results": {
+        "structural": "pass",
+        "dependency": "pass",
+        "functional": "pass"
+      },
+      "needs_running_service": false
+    },
+    {
+      "name": "docs-lookup",
+      "path": "skills/docs-lookup/SKILL.md",
+      "description": "Offline library documentation lookup. Activates when the user asks \"how do I use X\", \"what's the API for Y\", \"show me Z docs\", \"look up the docs for W\", \"context7\", \"library documentation\", \"what are the methods for\", \"code example for\", \"how to configure\", \"how to set up\", \"API reference for\", or mentions any supported library/framework by name (React, Next.js, FastAPI, Django, Prisma, Tailwind, PyTorch, Tokio, Axum, Terraform, Docker, Kubernetes, Ollama, LangChain, etc.). Also activates for setup questions, code generation involving libraries, migration guides, framework configuration, and any request that would previously have used Context7 MCP.",
+      "converted_from": "https://github.com/upstash/context7",
+      "status": "ready",
+      "offline": true,
+      "operations_count": 4,
+      "local_dependencies": ["rg", "find"],
+      "test_results": {
+        "structural": "pass",
+        "dependency": "pass",
+        "functional": "pass"
+      },
+      "needs_running_service": false
+    },
+    {
+      "name": "file-ops",
+      "path": "skills/file-ops/SKILL.md",
+      "description": "Local file reading, writing, searching, and directory operations. Use when you need to read file contents, write or edit files, search for files by name or content, list or create directories, move/rename files, inspect metadata, or visualize directory trees.",
+      "converted_from": "https://github.com/modelcontextprotocol/servers (official-servers/filesystem)",
+      "status": "ready",
+      "offline": true,
+      "operations_count": 14,
+      "local_dependencies": ["bash", "find", "rg", "cat", "head", "tail", "ls", "mkdir", "mv", "cp", "stat", "file", "tree", "sed", "base64", "tee"],
+      "test_results": {
+        "structural": "pass",
+        "dependency": "pass",
+        "functional": "pass"
+      },
+      "needs_running_service": false
+    },
+    {
+      "name": "git-ops",
+      "path": "skills/git-ops/SKILL.md",
+      "description": "Use for all git operations including repository management, version control, diffs, staging, commits, branches, and log inspection. Also covers basic GitHub-like operations (commit history, branching, diffing) that can be done locally via the git CLI. For full GitHub platform features (issues, pull requests, code review, webhooks, CI/CD), see the FUTURE section on Gitea integration.",
+      "converted_from": "https://github.com/modelcontextprotocol/servers (official-servers/git), https://github.com/github/github-mcp-server (github-mcp, FUTURE)",
+      "status": "ready",
+      "offline": true,
+      "operations_count": 12,
+      "local_dependencies": ["git", "rg"],
+      "test_results": {
+        "structural": "pass",
+        "dependency": "pass",
+        "functional": "pass"
+      },
+      "needs_running_service": false
+    },
+    {
+      "name": "memory",
+      "path": "skills/memory/SKILL.md",
+      "description": "Persistent knowledge graph storage for remembering facts, entities, relationships between concepts, and observations. Use when the user wants to store, recall, search, or manage structured knowledge -- creating entities, linking them with relations, attaching observations, querying the graph, or deleting nodes/edges. Covers all knowledge graph operations offline via a local JSON file or SQLite database.",
+      "converted_from": "https://github.com/modelcontextprotocol/servers (memory)",
+      "status": "ready",
+      "offline": true,
+      "operations_count": 9,
+      "local_dependencies": ["jq", "sqlite3"],
+      "test_results": {
+        "structural": "pass",
+        "dependency": "pass",
+        "functional": "pass"
+      },
+      "needs_running_service": false
+    },
+    {
+      "name": "messaging",
+      "path": "skills/messaging/SKILL.md",
+      "description": "Agent messaging, coordination logs, decision records. Trigger: send message, post to channel, read messages, agent communication, log decision, coordination, handoff note",
+      "converted_from": "concept: slack/mattermost MCP replacement",
+      "status": "ready",
+      "offline": true,
+      "operations_count": 12,
+      "local_dependencies": ["sqlite3", "python3"],
+      "test_results": {
+        "structural": "pass"
+      },
+      "needs_running_service": false
+    },
+    {
+      "name": "project-management",
+      "path": "skills/project-management/SKILL.md",
+      "description": "Project planning, issue tracking, sprint management. Trigger: create issue, list tasks, plan sprint, track project, manage backlog, set priority, assign task, project board",
+      "converted_from": ["https://github.com/sooperset/mcp-atlassian", "https://github.com/makenotion/notion-mcp"],
+      "status": "ready",
+      "offline": true,
+      "operations_count": 16,
+      "local_dependencies": ["sqlite3", "python3"],
+      "test_results": {
+        "structural": "pass"
+      },
+      "needs_running_service": false
+    },
+    {
+      "name": "search",
+      "path": "skills/search/SKILL.md",
+      "description": "Web search, local full-text search, content extraction. Trigger: search the web for, find information about, scrape URL, extract content from, index search, full text search",
+      "converted_from": ["https://github.com/exa-labs/exa-mcp-server", "https://github.com/mendableai/firecrawl-mcp"],
+      "status": "ready",
+      "offline": true,
+      "operations_count": 19,
+      "local_dependencies": ["rg", "curl", "pandoc", "sqlite3", "python3"],
+      "test_results": {
+        "structural": "pass"
+      },
+      "needs_running_service": false
+    }
+  ],
+  "pending_skills": [],
+  "test_summary": {
+    "structural": {"passed": 11, "failed": 0, "skipped": 0},
+    "dependencies": {"passed": 71, "failed": 1, "note": "rg not in sandbox but available on host"},
+    "functional": {"passed": 14, "failed": 0, "skipped": 2}
+  }
+}

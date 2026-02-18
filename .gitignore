@@ -1,0 +1,23 @@
+# Python virtual environment
+.venv/
+
+# Generated data (rebuilt with ./tools/index-docs build)
+data/docs-index.db
+data/chromadb/
+data/projects.db
+data/messages.db
+
+# Cloned third-party repos (re-cloned via clone scripts)
+docs/
+mcp-phonebooks/
+
+# Test results (generated, re-run with tests/)
+tests/results/
+
+# OS artifacts
+.DS_Store
+**/.DS_Store
+
+# Python artifacts
+**/__pycache__/
+**/*.pyc

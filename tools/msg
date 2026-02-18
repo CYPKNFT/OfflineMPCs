@@ -1,0 +1,370 @@
+#!/usr/bin/env python3
+"""
+msg — Agent messaging CLI backed by SQLite.
+
+A local messaging system for agent-to-agent coordination. Supports
+channels, threaded replies, and JSON metadata. Designed for AI agents
+to communicate context, decisions, and handoffs between sessions.
+
+Part of the OfflineMPCs self-hosted stack.
+No direct MCP equivalent — this is new functionality for agent coordination.
+
+Usage:
+    ./tools/msg init                                    # Create database + default channels
+    ./tools/msg send general "Build phase complete"     # Post to a channel
+    ./tools/msg send decisions "Use SQLite" --meta '{"confidence":"high"}'
+    ./tools/msg read general                            # Read recent messages
+    ./tools/msg read general -n 5                       # Last 5 messages
+    ./tools/msg reply 1 "Acknowledged"                  # Reply to message #1
+    ./tools/msg channels                                # List all channels
+    ./tools/msg channel create "deploy" "Deployment notifications"
+    ./tools/msg summary general                         # Channel summary
+    ./tools/msg search "authentication"                 # Search across all channels
+
+Dependencies: sqlite3 (built into Python)
+"""
+
+import argparse
+import json
+import sqlite3
+import sys
+from datetime import datetime
+from pathlib import Path
+
+# ── Paths ─────────────────────────────────────────────────────────────
+BASE = Path(__file__).resolve().parent.parent
+DB_PATH = BASE / "data" / "messages.db"
+
+# Default channels created on init
+DEFAULT_CHANNELS = [
+    ("general", "General discussion and updates"),
+    ("decisions", "Architectural and design decisions"),
+    ("handoff", "Context handoffs between agent sessions"),
+    ("errors", "Error reports and debugging notes"),
+    ("progress", "Task progress and status updates"),
+]
+
+# ── Database Schema ───────────────────────────────────────────────────
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS channels (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT UNIQUE NOT NULL,
+    description TEXT DEFAULT '',
+    created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    channel_id INTEGER NOT NULL REFERENCES channels(id),
+    author TEXT DEFAULT 'agent',
+    body TEXT NOT NULL,
+    metadata TEXT DEFAULT '{}',       -- JSON metadata (arbitrary key-value pairs)
+    parent_id INTEGER REFERENCES messages(id),  -- For threaded replies
+    created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_messages_channel ON messages(channel_id);
+CREATE INDEX IF NOT EXISTS idx_messages_parent ON messages(parent_id);
+
+-- FTS5 index for searching message content
+CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(
+    body,
+    content=messages,
+    content_rowid=id,
+    tokenize='porter unicode61'
+);
+"""
+
+# ── Database Connection ───────────────────────────────────────────────
+
+def get_db():
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(DB_PATH))
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA foreign_keys=ON")
+    return conn
+
+def init_db():
+    conn = get_db()
+    conn.executescript(SCHEMA)
+
+    # Create default channels if they don't exist
+    for name, desc in DEFAULT_CHANNELS:
+        conn.execute(
+            "INSERT OR IGNORE INTO channels (name, description) VALUES (?, ?)",
+            (name, desc)
+        )
+
+    conn.commit()
+    conn.close()
+    print(f"  Database initialized at {DB_PATH}")
+    print(f"  Default channels: {', '.join(c[0] for c in DEFAULT_CHANNELS)}")
+
+# ── Helper ────────────────────────────────────────────────────────────
+
+def get_channel_id(conn, name):
+    """Resolve a channel name to its ID."""
+    row = conn.execute("SELECT id FROM channels WHERE name = ?", (name,)).fetchone()
+    if not row:
+        print(f"  Error: Channel '{name}' not found")
+        print(f"  Available channels: ", end="")
+        channels = conn.execute("SELECT name FROM channels ORDER BY name").fetchall()
+        print(", ".join(c['name'] for c in channels))
+        sys.exit(1)
+    return row['id']
+
+# ── Commands ──────────────────────────────────────────────────────────
+
+def cmd_send(args):
+    conn = get_db()
+    channel_id = get_channel_id(conn, args.channel)
+
+    meta = args.meta if args.meta else "{}"
+    # Validate JSON
+    try:
+        json.loads(meta)
+    except json.JSONDecodeError:
+        print(f"  Error: --meta must be valid JSON")
+        sys.exit(1)
+
+    cur = conn.execute(
+        "INSERT INTO messages (channel_id, author, body, metadata) VALUES (?, ?, ?, ?)",
+        (channel_id, args.author or "agent", args.body, meta)
+    )
+
+    # Update FTS index
+    conn.execute(
+        "INSERT INTO messages_fts(rowid, body) VALUES (?, ?)",
+        (cur.lastrowid, args.body)
+    )
+
+    conn.commit()
+    print(f"  Message #{cur.lastrowid} posted to #{args.channel}")
+    conn.close()
+
+def cmd_read(args):
+    conn = get_db()
+    channel_id = get_channel_id(conn, args.channel)
+
+    rows = conn.execute("""
+        SELECT m.*, c.name as channel_name
+        FROM messages m
+        JOIN channels c ON c.id = m.channel_id
+        WHERE m.channel_id = ? AND m.parent_id IS NULL
+        ORDER BY m.created_at DESC
+        LIMIT ?
+    """, (channel_id, args.n)).fetchall()
+    conn.close()
+
+    if not rows:
+        print(f"  No messages in #{args.channel}")
+        return
+
+    # Reverse so oldest is first (we fetched DESC for the LIMIT)
+    rows = list(reversed(rows))
+
+    print(f"  === #{args.channel} (last {len(rows)} messages) ===\n")
+    for r in rows:
+        meta = json.loads(r['metadata']) if r['metadata'] != '{}' else None
+        meta_str = f"  {json.dumps(meta)}" if meta else ""
+        print(f"  [{r['created_at']}] #{r['id']} ({r['author']}): {r['body']}{meta_str}")
+
+def cmd_reply(args):
+    conn = get_db()
+
+    # Get the parent message to find its channel
+    parent = conn.execute("SELECT channel_id FROM messages WHERE id = ?", (args.message_id,)).fetchone()
+    if not parent:
+        print(f"  Error: Message #{args.message_id} not found")
+        sys.exit(1)
+
+    cur = conn.execute(
+        "INSERT INTO messages (channel_id, author, body, parent_id) VALUES (?, ?, ?, ?)",
+        (parent['channel_id'], args.author or "agent", args.body, args.message_id)
+    )
+
+    conn.execute(
+        "INSERT INTO messages_fts(rowid, body) VALUES (?, ?)",
+        (cur.lastrowid, args.body)
+    )
+
+    conn.commit()
+    print(f"  Reply #{cur.lastrowid} added to message #{args.message_id}")
+    conn.close()
+
+def cmd_channels(args):
+    conn = get_db()
+    rows = conn.execute("""
+        SELECT c.*, COUNT(m.id) as message_count,
+               MAX(m.created_at) as last_message
+        FROM channels c
+        LEFT JOIN messages m ON m.channel_id = c.id
+        GROUP BY c.id
+        ORDER BY c.name
+    """).fetchall()
+    conn.close()
+
+    print(f"  {'Channel':<20} {'Messages':<10} {'Last Activity':<22} {'Description'}")
+    print(f"  {'─'*20} {'─'*10} {'─'*22} {'─'*30}")
+    for r in rows:
+        last = r['last_message'] or 'never'
+        print(f"  #{r['name']:<19} {r['message_count']:<10} {last:<22} {r['description']}")
+
+def cmd_channel_create(args):
+    conn = get_db()
+    try:
+        conn.execute(
+            "INSERT INTO channels (name, description) VALUES (?, ?)",
+            (args.name, args.description or "")
+        )
+        conn.commit()
+        print(f"  Created channel #{args.name}")
+    except sqlite3.IntegrityError:
+        print(f"  Channel #{args.name} already exists")
+    conn.close()
+
+def cmd_summary(args):
+    conn = get_db()
+    channel_id = get_channel_id(conn, args.channel)
+
+    total = conn.execute(
+        "SELECT COUNT(*) as c FROM messages WHERE channel_id = ?", (channel_id,)
+    ).fetchone()['c']
+
+    recent = conn.execute("""
+        SELECT body, author, created_at FROM messages
+        WHERE channel_id = ? AND parent_id IS NULL
+        ORDER BY created_at DESC LIMIT 10
+    """, (channel_id,)).fetchall()
+
+    authors = conn.execute("""
+        SELECT author, COUNT(*) as c FROM messages
+        WHERE channel_id = ?
+        GROUP BY author ORDER BY c DESC
+    """, (channel_id,)).fetchall()
+
+    conn.close()
+
+    print(f"  === #{args.channel} Summary ===\n")
+    print(f"  Total messages: {total}")
+    author_strs = [f"{a['author']} ({a['c']})" for a in authors]
+    print(f"  Authors: {', '.join(author_strs)}")
+
+    if recent:
+        print(f"\n  Recent messages:")
+        for r in reversed(list(recent)):
+            body = r['body'][:80] + ('...' if len(r['body']) > 80 else '')
+            print(f"    [{r['created_at']}] {r['author']}: {body}")
+
+def cmd_search(args):
+    conn = get_db()
+    try:
+        rows = conn.execute("""
+            SELECT m.*, c.name as channel_name
+            FROM messages_fts fts
+            JOIN messages m ON m.id = fts.rowid
+            JOIN channels c ON c.id = m.channel_id
+            WHERE messages_fts MATCH ?
+            ORDER BY rank
+            LIMIT ?
+        """, (args.query, args.n)).fetchall()
+    except sqlite3.OperationalError:
+        rows = conn.execute("""
+            SELECT m.*, c.name as channel_name
+            FROM messages_fts fts
+            JOIN messages m ON m.id = fts.rowid
+            JOIN channels c ON c.id = m.channel_id
+            WHERE messages_fts MATCH ?
+            ORDER BY rank
+            LIMIT ?
+        """, (f'"{args.query}"', args.n)).fetchall()
+
+    conn.close()
+
+    if not rows:
+        print(f"  No results for: {args.query}")
+        return
+
+    print(f"  Found {len(rows)} messages matching: {args.query}\n")
+    for r in rows:
+        body = r['body'][:100] + ('...' if len(r['body']) > 100 else '')
+        print(f"  #{r['id']} [{r['channel_name']}] ({r['author']}, {r['created_at']})")
+        print(f"    {body}\n")
+
+# ── CLI ───────────────────────────────────────────────────────────────
+
+def main():
+    parser = argparse.ArgumentParser(description="Agent messaging CLI")
+    sub = parser.add_subparsers(dest="command")
+
+    # Init
+    sub.add_parser("init", help="Initialize database + default channels")
+
+    # Send
+    s = sub.add_parser("send", help="Post a message to a channel")
+    s.add_argument("channel", help="Channel name")
+    s.add_argument("body", help="Message body")
+    s.add_argument("--author", default="agent")
+    s.add_argument("--meta", help="JSON metadata")
+
+    # Read
+    r = sub.add_parser("read", help="Read recent messages from a channel")
+    r.add_argument("channel", help="Channel name")
+    r.add_argument("-n", type=int, default=20, help="Number of messages (default: 20)")
+
+    # Reply
+    rp = sub.add_parser("reply", help="Reply to a message")
+    rp.add_argument("message_id", type=int, help="Message ID to reply to")
+    rp.add_argument("body", help="Reply body")
+    rp.add_argument("--author", default="agent")
+
+    # Channels
+    sub.add_parser("channels", help="List all channels")
+
+    # Channel create
+    cc = sub.add_parser("channel", help="Channel management")
+    cc_sub = cc.add_subparsers(dest="subcommand")
+    ccc = cc_sub.add_parser("create")
+    ccc.add_argument("name")
+    ccc.add_argument("description", nargs="?", default="")
+
+    # Summary
+    sm = sub.add_parser("summary", help="Channel summary")
+    sm.add_argument("channel")
+
+    # Search
+    sr = sub.add_parser("search", help="Search messages")
+    sr.add_argument("query")
+    sr.add_argument("-n", type=int, default=10)
+
+    args = parser.parse_args()
+
+    # Auto-init if database doesn't exist
+    if not DB_PATH.exists() and args.command not in ("init", None):
+        init_db()
+
+    if args.command == "init":
+        init_db()
+    elif args.command == "send":
+        cmd_send(args)
+    elif args.command == "read":
+        cmd_read(args)
+    elif args.command == "reply":
+        cmd_reply(args)
+    elif args.command == "channels":
+        cmd_channels(args)
+    elif args.command == "channel":
+        if args.subcommand == "create":
+            cmd_channel_create(args)
+    elif args.command == "summary":
+        cmd_summary(args)
+    elif args.command == "search":
+        cmd_search(args)
+    else:
+        parser.print_help()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,673 @@
+{
+  "version": "1.0.0",
+  "generated": "2026-02-13",
+  "description": "Comprehensive tool index for all MCP servers in the OfflineMPCs phonebook collection.",
+  "sources": [
+    {
+      "source_mcp": "official-servers/filesystem",
+      "source_repo": "https://github.com/modelcontextprotocol/servers",
+      "language": "TypeScript",
+      "tools": [
+        {
+          "name": "read_file",
+          "description": "Read the complete contents of a file from the file system.",
+          "parameters": { "path": "string (required)" },
+          "returns": "string - file contents",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": "Operates within allowed directories only."
+        },
+        {
+          "name": "read_text_file",
+          "description": "Read a text file with explicit UTF-8 encoding.",
+          "parameters": { "path": "string (required)" },
+          "returns": "string - text file contents",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": "For text files specifically."
+        },
+        {
+          "name": "read_media_file",
+          "description": "Read a media/binary file and return as base64-encoded content.",
+          "parameters": { "path": "string (required)" },
+          "returns": "string - base64-encoded content",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": "For images, audio, etc."
+        },
+        {
+          "name": "read_multiple_files",
+          "description": "Read multiple files simultaneously.",
+          "parameters": { "paths": "string[] (required)" },
+          "returns": "string - concatenated file contents",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": "Reads all files in parallel."
+        },
+        {
+          "name": "write_file",
+          "description": "Create a new file or overwrite an existing file with new content.",
+          "parameters": { "path": "string (required)", "content": "string (required)" },
+          "returns": "success confirmation",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": "Creates parent directories if needed."
+        },
+        {
+          "name": "edit_file",
+          "description": "Make line-based edits to a text file using search/replace patterns.",
+          "parameters": { "path": "string (required)", "edits": "array of {oldText, newText} (required)", "dryRun": "boolean (optional)" },
+          "returns": "string - diff of changes or dry run preview",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": "Supports dry run mode."
+        },
+        {
+          "name": "create_directory",
+          "description": "Create a new directory or ensure a directory exists.",
+          "parameters": { "path": "string (required)" },
+          "returns": "success confirmation",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": "Creates parent directories recursively."
+        },
+        {
+          "name": "list_directory",
+          "description": "Get a detailed listing of all files and directories in a specified path.",
+          "parameters": { "path": "string (required)" },
+          "returns": "string - directory listing with [FILE] and [DIR] prefixes",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": "Non-recursive listing."
+        },
+        {
+          "name": "list_directory_with_sizes",
+          "description": "List directory contents including file sizes.",
+          "parameters": { "path": "string (required)" },
+          "returns": "string - directory listing with sizes",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": "Shows human-readable file sizes."
+        },
+        {
+          "name": "directory_tree",
+          "description": "Get a recursive tree view of files and directories.",
+          "parameters": { "path": "string (required)" },
+          "returns": "string - tree-formatted directory structure",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": "Recursive traversal."
+        },
+        {
+          "name": "move_file",
+          "description": "Move or rename files and directories.",
+          "parameters": { "source": "string (required)", "destination": "string (required)" },
+          "returns": "success confirmation",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": "Works for both files and directories."
+        },
+        {
+          "name": "search_files",
+          "description": "Recursively search for files and directories matching a pattern.",
+          "parameters": { "path": "string (required)", "pattern": "string (required)", "excludePatterns": "string[] (optional)" },
+          "returns": "string - list of matching paths",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": "Case-insensitive glob pattern matching."
+        },
+        {
+          "name": "get_file_info",
+          "description": "Retrieve detailed metadata about a file or directory.",
+          "parameters": { "path": "string (required)" },
+          "returns": "string - file metadata (size, created, modified, permissions, etc.)",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": "Returns stat information."
+        },
+        {
+          "name": "list_allowed_directories",
+          "description": "Returns the list of directories the server is allowed to access.",
+          "parameters": {},
+          "returns": "string - list of allowed directory paths",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": "Security boundary check."
+        }
+      ]
+    },
+    {
+      "source_mcp": "official-servers/fetch",
+      "source_repo": "https://github.com/modelcontextprotocol/servers",
+      "language": "Python",
+      "tools": [
+        {
+          "name": "fetch",
+          "description": "Fetches a URL from the internet and extracts its contents as markdown.",
+          "parameters": { "url": "string (required)", "max_length": "integer (optional, default 5000)", "start_index": "integer (optional, default 0)", "raw": "boolean (optional, default false)" },
+          "returns": "string - page contents as markdown (or raw HTML if raw=true)",
+          "classification": "NETWORK-REQUIRED",
+          "local_equivalent": "markdownify-mcp/webpage-to-markdown or firecrawl_scrape (self-hosted)",
+          "notes": "Converts HTML to markdown. Supports pagination via start_index."
+        }
+      ]
+    },
+    {
+      "source_mcp": "official-servers/git",
+      "source_repo": "https://github.com/modelcontextprotocol/servers",
+      "language": "Python",
+      "tools": [
+        {
+          "name": "git_status",
+          "description": "Shows the working tree status of a git repository.",
+          "parameters": { "repo_path": "string (required)" },
+          "returns": "string - git status output",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": "Uses GitPython library."
+        },
+        {
+          "name": "git_diff_unstaged",
+          "description": "Shows changes in the working directory that are not yet staged.",
+          "parameters": { "repo_path": "string (required)" },
+          "returns": "string - diff output",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": null
+        },
+        {
+          "name": "git_diff_staged",
+          "description": "Shows changes that are staged for commit.",
+          "parameters": { "repo_path": "string (required)" },
+          "returns": "string - staged diff output",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": null
+        },
+        {
+          "name": "git_diff",
+          "description": "Shows differences between branches or commits.",
+          "parameters": { "repo_path": "string (required)", "target": "string (required)" },
+          "returns": "string - diff output between references",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": "target can be a branch name, commit hash, or reference."
+        },
+        {
+          "name": "git_commit",
+          "description": "Records changes to the repository.",
+          "parameters": { "repo_path": "string (required)", "message": "string (required)" },
+          "returns": "string - commit confirmation with hash",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": "Commits currently staged changes."
+        },
+        {
+          "name": "git_add",
+          "description": "Adds file contents to the staging area.",
+          "parameters": { "repo_path": "string (required)", "files": "string[] (required)" },
+          "returns": "string - confirmation of staged files",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": null
+        },
+        {
+          "name": "git_reset",
+          "description": "Unstages all staged changes.",
+          "parameters": { "repo_path": "string (required)" },
+          "returns": "string - reset confirmation",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": null
+        },
+        {
+          "name": "git_log",
+          "description": "Shows the commit logs.",
+          "parameters": { "repo_path": "string (required)", "max_count": "integer (optional, default 10)" },
+          "returns": "string - formatted commit log",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": null
+        },
+        {
+          "name": "git_create_branch",
+          "description": "Creates a new branch from an optional base branch.",
+          "parameters": { "repo_path": "string (required)", "branch_name": "string (required)", "base_branch": "string (optional)" },
+          "returns": "string - branch creation confirmation",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": null
+        },
+        {
+          "name": "git_checkout",
+          "description": "Switches branches.",
+          "parameters": { "repo_path": "string (required)", "branch_name": "string (required)" },
+          "returns": "string - checkout confirmation",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": null
+        },
+        {
+          "name": "git_show",
+          "description": "Shows the contents of a commit.",
+          "parameters": { "repo_path": "string (required)", "revision": "string (required)" },
+          "returns": "string - commit details and diff",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": null
+        },
+        {
+          "name": "git_branch",
+          "description": "Lists all local branches. Use flag to include remote-tracking branches.",
+          "parameters": { "repo_path": "string (required)", "all": "boolean (optional)" },
+          "returns": "string - branch listing",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "source_mcp": "official-servers/memory",
+      "source_repo": "https://github.com/modelcontextprotocol/servers",
+      "language": "TypeScript",
+      "tools": [
+        {
+          "name": "create_entities",
+          "description": "Create multiple new entities in the knowledge graph.",
+          "parameters": { "entities": "array of {name, entityType, observations} (required)" },
+          "returns": "confirmation of created entities",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": "Stored in local JSONL file."
+        },
+        {
+          "name": "create_relations",
+          "description": "Create multiple new relations between entities in the knowledge graph.",
+          "parameters": { "relations": "array of {from, to, relationType} (required)" },
+          "returns": "confirmation of created relations",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": null
+        },
+        {
+          "name": "add_observations",
+          "description": "Add new observations to existing entities in the knowledge graph.",
+          "parameters": { "observations": "array of {entityName, contents} (required)" },
+          "returns": "confirmation of added observations",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": null
+        },
+        {
+          "name": "delete_entities",
+          "description": "Delete multiple entities and their associated relations from the knowledge graph.",
+          "parameters": { "entityNames": "string[] (required)" },
+          "returns": "confirmation of deleted entities",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": "Cascades to relations."
+        },
+        {
+          "name": "delete_observations",
+          "description": "Delete specific observations from entities in the knowledge graph.",
+          "parameters": { "deletions": "array of {entityName, observations} (required)" },
+          "returns": "confirmation of deleted observations",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": null
+        },
+        {
+          "name": "delete_relations",
+          "description": "Delete multiple relations from the knowledge graph.",
+          "parameters": { "relations": "array of {from, to, relationType} (required)" },
+          "returns": "confirmation of deleted relations",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": null
+        },
+        {
+          "name": "read_graph",
+          "description": "Read the entire knowledge graph.",
+          "parameters": {},
+          "returns": "object - full graph with entities and relations",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": null
+        },
+        {
+          "name": "search_nodes",
+          "description": "Search for nodes in the knowledge graph based on a query.",
+          "parameters": { "query": "string (required)" },
+          "returns": "object - matching entities and their relations",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": "Searches entity names, types, and observations."
+        },
+        {
+          "name": "open_nodes",
+          "description": "Open specific nodes by their names in the knowledge graph.",
+          "parameters": { "names": "string[] (required)" },
+          "returns": "object - requested entities and their relations",
+          "classification": "LOCAL",
+          "local_equivalent": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "source_mcp": "github-mcp",
+      "source_repo": "https://github.com/github/github-mcp-server",
+      "language": "Go",
+      "tools": [
+        { "name": "get_me", "description": "Get details of the authenticated GitHub user.", "parameters": {}, "returns": "object - user profile", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Context tool." },
+        { "name": "get_teams", "description": "Get teams for the authenticated user.", "parameters": {}, "returns": "array - team objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_team_members", "description": "Get members of a specific team.", "parameters": { "org": "string (required)", "team_slug": "string (required)" }, "returns": "array - team member objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "enable_toolset", "description": "Enable a toolset by name.", "parameters": { "toolset": "string (required)" }, "returns": "confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Dynamic tool management." },
+        { "name": "list_available_toolsets", "description": "List all available toolsets.", "parameters": {}, "returns": "array - toolset names and descriptions", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_toolset_tools", "description": "Get tools in a specific toolset.", "parameters": { "toolset": "string (required)" }, "returns": "array - tool definitions", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_commit", "description": "Get details of a specific commit in a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)", "sha": "string (required)" }, "returns": "object - commit details", "classification": "NETWORK-REQUIRED", "local_equivalent": "official-servers/git: git_show", "notes": "CONVERTIBLE to Gitea/Forgejo." },
+        { "name": "list_commits", "description": "List commits in a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)", "sha": "string (optional)", "page": "integer (optional)", "perPage": "integer (optional)" }, "returns": "array - commit objects", "classification": "NETWORK-REQUIRED", "local_equivalent": "official-servers/git: git_log", "notes": "CONVERTIBLE to Gitea/Forgejo." },
+        { "name": "list_branches", "description": "List branches in a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)", "page": "integer (optional)", "perPage": "integer (optional)" }, "returns": "array - branch objects", "classification": "NETWORK-REQUIRED", "local_equivalent": "official-servers/git: git_branch", "notes": "CONVERTIBLE to Gitea/Forgejo." },
+        { "name": "create_or_update_file", "description": "Create or update a single file in a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)", "path": "string (required)", "content": "string (required)", "message": "string (required)", "branch": "string (required)", "sha": "string (optional)" }, "returns": "object - file commit details", "classification": "NETWORK-REQUIRED", "local_equivalent": "official-servers/filesystem: write_file + git: git_commit", "notes": "CONVERTIBLE to Gitea/Forgejo." },
+        { "name": "create_repository", "description": "Create a new GitHub repository.", "parameters": { "name": "string (required)", "description": "string (optional)", "private": "boolean (optional)", "autoInit": "boolean (optional)" }, "returns": "object - repository details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "CONVERTIBLE to Gitea/Forgejo." },
+        { "name": "get_file_contents", "description": "Get the contents of a file or directory from a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)", "path": "string (required)", "branch": "string (optional)" }, "returns": "object - file content or directory listing", "classification": "NETWORK-REQUIRED", "local_equivalent": "official-servers/filesystem: read_file", "notes": "CONVERTIBLE to Gitea/Forgejo." },
+        { "name": "fork_repository", "description": "Fork a repository to the authenticated user's account.", "parameters": { "owner": "string (required)", "repo": "string (required)", "organization": "string (optional)" }, "returns": "object - forked repository details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "delete_file", "description": "Delete a file from a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)", "path": "string (required)", "message": "string (required)", "branch": "string (required)", "sha": "string (required)" }, "returns": "object - deletion commit", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "CONVERTIBLE to Gitea/Forgejo." },
+        { "name": "create_branch", "description": "Create a new branch in a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)", "branch": "string (required)", "from_branch": "string (optional)" }, "returns": "object - branch reference", "classification": "NETWORK-REQUIRED", "local_equivalent": "official-servers/git: git_create_branch", "notes": "CONVERTIBLE to Gitea/Forgejo." },
+        { "name": "push_files", "description": "Push multiple files to a repository in a single commit.", "parameters": { "owner": "string (required)", "repo": "string (required)", "branch": "string (required)", "files": "array (required)", "message": "string (required)" }, "returns": "object - commit details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "CONVERTIBLE to Gitea/Forgejo." },
+        { "name": "list_tags", "description": "List tags in a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)", "page": "integer (optional)", "perPage": "integer (optional)" }, "returns": "array - tag objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_tag", "description": "Get details of a specific tag.", "parameters": { "owner": "string (required)", "repo": "string (required)", "tag": "string (required)" }, "returns": "object - tag details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "list_releases", "description": "List releases in a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)", "page": "integer (optional)", "perPage": "integer (optional)" }, "returns": "array - release objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_latest_release", "description": "Get the latest release for a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)" }, "returns": "object - release details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_release_by_tag", "description": "Get a release by its tag name.", "parameters": { "owner": "string (required)", "repo": "string (required)", "tag": "string (required)" }, "returns": "object - release details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "list_starred_repositories", "description": "List repositories starred by the authenticated user.", "parameters": { "page": "integer (optional)", "perPage": "integer (optional)", "sort": "string (optional)" }, "returns": "array - starred repo objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "star_repository", "description": "Star a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)" }, "returns": "confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "unstar_repository", "description": "Unstar a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)" }, "returns": "confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "search_repositories", "description": "Search for GitHub repositories.", "parameters": { "query": "string (required)", "page": "integer (optional)", "perPage": "integer (optional)" }, "returns": "array - matching repositories", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "search_code", "description": "Search for code across GitHub repositories.", "parameters": { "query": "string (required)", "page": "integer (optional)", "perPage": "integer (optional)" }, "returns": "array - matching code results", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "search_users", "description": "Search for GitHub users.", "parameters": { "query": "string (required)", "page": "integer (optional)", "perPage": "integer (optional)" }, "returns": "array - matching users", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "search_orgs", "description": "Search for GitHub organizations.", "parameters": { "query": "string (required)", "page": "integer (optional)", "perPage": "integer (optional)" }, "returns": "array - matching orgs", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_repository_tree", "description": "Get the file tree of a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)", "sha": "string (optional)", "recursive": "boolean (optional)" }, "returns": "object - tree with files and directories", "classification": "NETWORK-REQUIRED", "local_equivalent": "official-servers/filesystem: directory_tree", "notes": "CONVERTIBLE to Gitea/Forgejo." },
+        { "name": "issue_read", "description": "Get details of a specific issue in a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)", "issue_number": "integer (required)" }, "returns": "object - issue details with comments", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "list_issues", "description": "List issues in a repository with filtering options.", "parameters": { "owner": "string (required)", "repo": "string (required)", "state": "string (optional)", "labels": "string (optional)", "page": "integer (optional)", "perPage": "integer (optional)" }, "returns": "array - issue objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "list_issue_types", "description": "List issue types for a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)" }, "returns": "array - issue type objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "add_issue_comment", "description": "Add a comment to an issue.", "parameters": { "owner": "string (required)", "repo": "string (required)", "issue_number": "integer (required)", "body": "string (required)" }, "returns": "object - comment details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "sub_issue_write", "description": "Add, remove, or reprioritize sub-issues on a parent issue.", "parameters": { "owner": "string (required)", "repo": "string (required)", "issue_number": "integer (required)", "sub_issue_id": "integer (required)", "action": "string (required)" }, "returns": "object - updated issue", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "search_issues", "description": "Search for issues across GitHub.", "parameters": { "query": "string (required)", "page": "integer (optional)", "perPage": "integer (optional)" }, "returns": "array - matching issues", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "issue_write", "description": "Create or update an issue in a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)", "title": "string (required for create)", "body": "string (optional)", "labels": "string[] (optional)", "assignees": "string[] (optional)", "issue_number": "integer (optional, for update)" }, "returns": "object - issue details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "assign_copilot_to_issue", "description": "Assign Copilot to work on an issue.", "parameters": { "owner": "string (required)", "repo": "string (required)", "issue_number": "integer (required)" }, "returns": "confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "GitHub Copilot integration." },
+        { "name": "pull_request_read", "description": "Get details of a specific pull request.", "parameters": { "owner": "string (required)", "repo": "string (required)", "pullNumber": "integer (required)" }, "returns": "object - PR details with diff", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "create_pull_request", "description": "Create a new pull request.", "parameters": { "owner": "string (required)", "repo": "string (required)", "title": "string (required)", "head": "string (required)", "base": "string (required)", "body": "string (optional)", "draft": "boolean (optional)" }, "returns": "object - PR details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "update_pull_request", "description": "Update an existing pull request.", "parameters": { "owner": "string (required)", "repo": "string (required)", "pullNumber": "integer (required)", "title": "string (optional)", "body": "string (optional)", "state": "string (optional)" }, "returns": "object - updated PR", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "list_pull_requests", "description": "List pull requests in a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)", "state": "string (optional)", "head": "string (optional)", "base": "string (optional)", "page": "integer (optional)", "perPage": "integer (optional)" }, "returns": "array - PR objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "merge_pull_request", "description": "Merge a pull request.", "parameters": { "owner": "string (required)", "repo": "string (required)", "pullNumber": "integer (required)", "commit_title": "string (optional)", "merge_method": "string (optional)" }, "returns": "object - merge result", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "search_pull_requests", "description": "Search for pull requests across GitHub.", "parameters": { "query": "string (required)", "page": "integer (optional)", "perPage": "integer (optional)" }, "returns": "array - matching PRs", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "update_pull_request_branch", "description": "Update a PR branch with the latest base branch changes.", "parameters": { "owner": "string (required)", "repo": "string (required)", "pullNumber": "integer (required)", "expected_head_sha": "string (optional)" }, "returns": "confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "pull_request_review_write", "description": "Create a review on a pull request.", "parameters": { "owner": "string (required)", "repo": "string (required)", "pullNumber": "integer (required)", "body": "string (optional)", "event": "string (required)", "comments": "array (optional)" }, "returns": "object - review details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Events: APPROVE, REQUEST_CHANGES, COMMENT." },
+        { "name": "add_comment_to_pending_review", "description": "Add a comment to a pending pull request review.", "parameters": { "owner": "string (required)", "repo": "string (required)", "pullNumber": "integer (required)", "path": "string (required)", "body": "string (required)", "subject_type": "string (optional)", "line": "integer (optional)" }, "returns": "object - comment details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "add_reply_to_pull_request_comment", "description": "Reply to a review comment on a pull request.", "parameters": { "owner": "string (required)", "repo": "string (required)", "pullNumber": "integer (required)", "comment_id": "integer (required)", "body": "string (required)" }, "returns": "object - reply details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "request_copilot_review", "description": "Request a Copilot review on a pull request.", "parameters": { "owner": "string (required)", "repo": "string (required)", "pullNumber": "integer (required)" }, "returns": "confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "GitHub Copilot integration." },
+        { "name": "list_discussions", "description": "List discussions in a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)", "categoryId": "string (optional)", "since": "string (optional)" }, "returns": "array - discussion objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Uses GraphQL." },
+        { "name": "get_discussion", "description": "Get a specific discussion by number.", "parameters": { "owner": "string (required)", "repo": "string (required)", "discussionNumber": "integer (required)" }, "returns": "object - discussion details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_discussion_comments", "description": "Get comments for a discussion.", "parameters": { "owner": "string (required)", "repo": "string (required)", "discussionNumber": "integer (required)" }, "returns": "array - comment objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "list_discussion_categories", "description": "List discussion categories for a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)" }, "returns": "array - category objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "list_notifications", "description": "List notifications for the authenticated user.", "parameters": { "filter": "string (optional)", "since": "string (optional)", "before": "string (optional)", "page": "integer (optional)", "perPage": "integer (optional)" }, "returns": "array - notification objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "dismiss_notification", "description": "Mark a notification as read.", "parameters": { "threadId": "string (required)" }, "returns": "confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "mark_all_notifications_read", "description": "Mark all notifications as read.", "parameters": { "last_read_at": "string (optional)", "owner": "string (optional)", "repo": "string (optional)" }, "returns": "confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_notification_details", "description": "Get detailed information about a notification.", "parameters": { "notificationId": "string (required)" }, "returns": "object - notification details with subject", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "manage_notification_subscription", "description": "Manage subscription to a notification thread.", "parameters": { "notificationId": "string (required)", "action": "string (required)" }, "returns": "confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "manage_repository_notification_subscription", "description": "Manage notification subscription for a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)", "action": "string (required)" }, "returns": "confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "list_gists", "description": "List gists for the authenticated user.", "parameters": { "since": "string (optional)", "page": "integer (optional)", "perPage": "integer (optional)" }, "returns": "array - gist objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_gist", "description": "Get a specific gist by ID.", "parameters": { "gist_id": "string (required)" }, "returns": "object - gist with files", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "create_gist", "description": "Create a new gist.", "parameters": { "description": "string (optional)", "public": "boolean (optional)", "files": "object (required)" }, "returns": "object - created gist", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "update_gist", "description": "Update an existing gist.", "parameters": { "gist_id": "string (required)", "description": "string (optional)", "files": "object (optional)" }, "returns": "object - updated gist", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_label", "description": "Get a specific label from a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)", "name": "string (required)" }, "returns": "object - label details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "list_label", "description": "List labels in a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)", "page": "integer (optional)", "perPage": "integer (optional)" }, "returns": "array - label objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "label_write", "description": "Create or update a label in a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)", "name": "string (required)", "color": "string (optional)", "description": "string (optional)" }, "returns": "object - label details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "projects_list", "description": "List projects (V2) for a user or organization.", "parameters": { "owner": "string (required)" }, "returns": "array - project objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Uses GraphQL." },
+        { "name": "projects_get", "description": "Get a specific project (V2) by number.", "parameters": { "owner": "string (required)", "projectNumber": "integer (required)" }, "returns": "object - project details with items", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "projects_write", "description": "Create or update a project (V2).", "parameters": { "owner": "string (required)", "title": "string (optional)", "projectNumber": "integer (optional)" }, "returns": "object - project details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "actions_list", "description": "List workflow runs for a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)", "status": "string (optional)", "branch": "string (optional)", "page": "integer (optional)", "perPage": "integer (optional)" }, "returns": "array - workflow run objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "actions_get", "description": "Get details of a specific workflow run.", "parameters": { "owner": "string (required)", "repo": "string (required)", "run_id": "integer (required)" }, "returns": "object - workflow run details with jobs", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "actions_run_trigger", "description": "Trigger a workflow run.", "parameters": { "owner": "string (required)", "repo": "string (required)", "workflow_id": "string (required)", "ref": "string (required)", "inputs": "object (optional)" }, "returns": "confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_job_logs", "description": "Get logs for a specific workflow job.", "parameters": { "owner": "string (required)", "repo": "string (required)", "job_id": "integer (required)" }, "returns": "string - job log contents", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_code_scanning_alert", "description": "Get a specific code scanning alert.", "parameters": { "owner": "string (required)", "repo": "string (required)", "alertNumber": "integer (required)" }, "returns": "object - alert details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "list_code_scanning_alerts", "description": "List code scanning alerts in a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)", "state": "string (optional)", "severity": "string (optional)", "ref": "string (optional)" }, "returns": "array - alert objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_dependabot_alert", "description": "Get a specific Dependabot alert.", "parameters": { "owner": "string (required)", "repo": "string (required)", "alertNumber": "integer (required)" }, "returns": "object - alert details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "list_dependabot_alerts", "description": "List Dependabot alerts in a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)", "state": "string (optional)", "severity": "string (optional)" }, "returns": "array - alert objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_secret_scanning_alert", "description": "Get a specific secret scanning alert.", "parameters": { "owner": "string (required)", "repo": "string (required)", "alertNumber": "integer (required)" }, "returns": "object - alert details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "list_secret_scanning_alerts", "description": "List secret scanning alerts in a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)", "state": "string (optional)" }, "returns": "array - alert objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "list_global_security_advisories", "description": "List global security advisories from GitHub Advisory Database.", "parameters": { "ghsaId": "string (optional)", "type": "string (optional)", "cveId": "string (optional)", "ecosystem": "string (optional)", "severity": "string (optional)" }, "returns": "array - advisory objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "list_repository_security_advisories", "description": "List security advisories for a repository.", "parameters": { "owner": "string (required)", "repo": "string (required)", "state": "string (optional)" }, "returns": "array - advisory objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_global_security_advisory", "description": "Get a specific global security advisory by GHSA ID.", "parameters": { "ghsa_id": "string (required)" }, "returns": "object - advisory details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "list_org_repository_security_advisories", "description": "List security advisories for an organization's repositories.", "parameters": { "org": "string (required)", "state": "string (optional)" }, "returns": "array - advisory objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null }
+      ]
+    },
+    {
+      "source_mcp": "playwright-mcp",
+      "source_repo": "https://github.com/microsoft/playwright-mcp",
+      "language": "TypeScript",
+      "tools": [
+        { "name": "browser_navigate", "description": "Navigate to a URL in the browser.", "parameters": { "url": "string (required)" }, "returns": "string - page title and URL", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Core navigation tool." },
+        { "name": "browser_navigate_back", "description": "Navigate back in the browser history.", "parameters": {}, "returns": "string - page title and URL", "classification": "LOCAL", "local_equivalent": null, "notes": "Local browser state." },
+        { "name": "browser_click", "description": "Click an element on the page.", "parameters": { "element": "string (required)", "ref": "string (required)" }, "returns": "string - page snapshot after click", "classification": "LOCAL", "local_equivalent": null, "notes": "Uses accessibility refs." },
+        { "name": "browser_hover", "description": "Hover over an element on the page.", "parameters": { "element": "string (required)", "ref": "string (required)" }, "returns": "string - page snapshot after hover", "classification": "LOCAL", "local_equivalent": null, "notes": null },
+        { "name": "browser_drag", "description": "Drag an element to a target location.", "parameters": { "startElement": "string (required)", "startRef": "string (required)", "endElement": "string (required)", "endRef": "string (required)" }, "returns": "string - page snapshot after drag", "classification": "LOCAL", "local_equivalent": null, "notes": null },
+        { "name": "browser_type", "description": "Type text into an editable element.", "parameters": { "element": "string (required)", "ref": "string (required)", "text": "string (required)", "submit": "boolean (optional)" }, "returns": "string - page snapshot", "classification": "LOCAL", "local_equivalent": null, "notes": null },
+        { "name": "browser_select_option", "description": "Select an option in a dropdown.", "parameters": { "element": "string (required)", "ref": "string (required)", "values": "string[] (required)" }, "returns": "string - page snapshot", "classification": "LOCAL", "local_equivalent": null, "notes": null },
+        { "name": "browser_fill_form", "description": "Fill out a form with provided values.", "parameters": { "formData": "array of {ref, value} (required)", "submit": "boolean (optional)" }, "returns": "string - page snapshot", "classification": "LOCAL", "local_equivalent": null, "notes": null },
+        { "name": "browser_press_key", "description": "Press a keyboard key.", "parameters": { "key": "string (required)" }, "returns": "string - page snapshot", "classification": "LOCAL", "local_equivalent": null, "notes": null },
+        { "name": "browser_snapshot", "description": "Take an accessibility snapshot of the current page.", "parameters": {}, "returns": "string - accessibility tree of the page", "classification": "LOCAL", "local_equivalent": null, "notes": "Does not require network." },
+        { "name": "browser_evaluate", "description": "Execute JavaScript in the browser console.", "parameters": { "expression": "string (required)" }, "returns": "string - evaluation result", "classification": "LOCAL", "local_equivalent": null, "notes": null },
+        { "name": "browser_run_code", "description": "Run Playwright code in the browser context.", "parameters": { "code": "string (required)" }, "returns": "string - execution result", "classification": "LOCAL", "local_equivalent": null, "notes": null },
+        { "name": "browser_console_messages", "description": "Get console messages from the browser.", "parameters": {}, "returns": "string - console message log", "classification": "LOCAL", "local_equivalent": null, "notes": null },
+        { "name": "browser_network_requests", "description": "Get network requests from the browser.", "parameters": {}, "returns": "string - network request log", "classification": "LOCAL", "local_equivalent": null, "notes": null },
+        { "name": "browser_file_upload", "description": "Upload a file to a file input element.", "parameters": { "paths": "string[] (required)", "ref": "string (required)" }, "returns": "string - page snapshot", "classification": "LOCAL", "local_equivalent": null, "notes": null },
+        { "name": "browser_handle_dialog", "description": "Handle a browser dialog (alert, confirm, prompt).", "parameters": { "accept": "boolean (required)", "promptText": "string (optional)" }, "returns": "confirmation", "classification": "LOCAL", "local_equivalent": null, "notes": null },
+        { "name": "browser_take_screenshot", "description": "Take a screenshot of the current page.", "parameters": { "raw": "boolean (optional)" }, "returns": "image - screenshot as PNG", "classification": "LOCAL", "local_equivalent": null, "notes": null },
+        { "name": "browser_wait_for", "description": "Wait for a specific condition on the page.", "parameters": { "time": "number (optional)", "event": "string (optional)", "text": "string (optional)" }, "returns": "string - page snapshot after wait", "classification": "LOCAL", "local_equivalent": null, "notes": null },
+        { "name": "browser_tabs", "description": "List all open browser tabs.", "parameters": {}, "returns": "string - list of tab titles and URLs", "classification": "LOCAL", "local_equivalent": null, "notes": null },
+        { "name": "browser_resize", "description": "Resize the browser window.", "parameters": { "width": "number (required)", "height": "number (required)" }, "returns": "confirmation", "classification": "LOCAL", "local_equivalent": null, "notes": null },
+        { "name": "browser_close", "description": "Close the current browser tab.", "parameters": {}, "returns": "confirmation", "classification": "LOCAL", "local_equivalent": null, "notes": null },
+        { "name": "browser_install", "description": "Install a Playwright browser.", "parameters": {}, "returns": "confirmation", "classification": "LOCAL", "local_equivalent": null, "notes": null },
+        { "name": "browser_pdf_save", "description": "Save the current page as a PDF file.", "parameters": { "filename": "string (optional)" }, "returns": "string - saved PDF path", "classification": "LOCAL", "local_equivalent": null, "notes": "Requires pdf capability flag." },
+        { "name": "browser_mouse_move_xy", "description": "Move the mouse to specific coordinates.", "parameters": { "x": "number (required)", "y": "number (required)" }, "returns": "string - page snapshot", "classification": "LOCAL", "local_equivalent": null, "notes": "Requires vision capability flag." },
+        { "name": "browser_mouse_click_xy", "description": "Click at specific coordinates.", "parameters": { "x": "number (required)", "y": "number (required)", "button": "string (optional)" }, "returns": "string - page snapshot", "classification": "LOCAL", "local_equivalent": null, "notes": "Requires vision capability flag." },
+        { "name": "browser_mouse_drag_xy", "description": "Drag from one coordinate to another.", "parameters": { "startX": "number (required)", "startY": "number (required)", "endX": "number (required)", "endY": "number (required)" }, "returns": "string - page snapshot", "classification": "LOCAL", "local_equivalent": null, "notes": "Requires vision capability flag." }
+      ]
+    },
+    {
+      "source_mcp": "notion-mcp",
+      "source_repo": "https://github.com/makenotion/notion-mcp-server",
+      "language": "TypeScript",
+      "tools": [
+        { "name": "get-user", "description": "Retrieve a Notion user by ID.", "parameters": { "user_id": "string (required)" }, "returns": "object - user details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Auto-generated from OpenAPI spec." },
+        { "name": "get-users", "description": "List all users in the Notion workspace.", "parameters": { "start_cursor": "string (optional)", "page_size": "integer (optional)" }, "returns": "object - paginated user list", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get-self", "description": "Get the bot user associated with the integration.", "parameters": {}, "returns": "object - bot user details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "post-search", "description": "Search Notion pages and databases.", "parameters": { "query": "string (optional)", "filter": "object (optional)", "sort": "object (optional)", "start_cursor": "string (optional)", "page_size": "integer (optional)" }, "returns": "object - search results", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get-block-children", "description": "Retrieve the children blocks of a block.", "parameters": { "block_id": "string (required)", "start_cursor": "string (optional)", "page_size": "integer (optional)" }, "returns": "object - child blocks list", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "patch-block-children", "description": "Append new children blocks to a parent block.", "parameters": { "block_id": "string (required)", "children": "array (required)" }, "returns": "object - appended blocks", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "retrieve-a-block", "description": "Retrieve a block by ID.", "parameters": { "block_id": "string (required)" }, "returns": "object - block details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "update-a-block", "description": "Update a block's properties.", "parameters": { "block_id": "string (required)", "properties": "object (required)" }, "returns": "object - updated block", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "delete-a-block", "description": "Delete (archive) a block.", "parameters": { "block_id": "string (required)" }, "returns": "object - deleted block", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "retrieve-a-page", "description": "Retrieve a Notion page by ID.", "parameters": { "page_id": "string (required)" }, "returns": "object - page details with properties", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "patch-page", "description": "Update page properties.", "parameters": { "page_id": "string (required)", "properties": "object (required)" }, "returns": "object - updated page", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "post-page", "description": "Create a new page.", "parameters": { "parent": "object (required)", "properties": "object (required)", "children": "array (optional)" }, "returns": "object - created page", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "retrieve-a-page-property", "description": "Retrieve a specific property value from a page.", "parameters": { "page_id": "string (required)", "property_id": "string (required)" }, "returns": "object - property value", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "retrieve-a-comment", "description": "Retrieve comments for a block or page.", "parameters": { "block_id": "string (required)", "start_cursor": "string (optional)", "page_size": "integer (optional)" }, "returns": "object - comments list", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "create-a-comment", "description": "Create a comment on a page or discussion.", "parameters": { "parent": "object (required)", "rich_text": "array (required)" }, "returns": "object - created comment", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "retrieve-a-database", "description": "Retrieve a Notion database by ID.", "parameters": { "database_id": "string (required)" }, "returns": "object - database schema and details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "query-data-source", "description": "Query a data source with filters and sorts.", "parameters": { "data_source_id": "string (required)", "filter": "object (optional)", "sorts": "array (optional)" }, "returns": "object - query results", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Data Source Edition endpoint." },
+        { "name": "retrieve-a-data-source", "description": "Retrieve a data source by ID.", "parameters": { "data_source_id": "string (required)" }, "returns": "object - data source details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "update-a-data-source", "description": "Update a data source.", "parameters": { "data_source_id": "string (required)", "properties": "object (required)" }, "returns": "object - updated data source", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "create-a-data-source", "description": "Create a new data source.", "parameters": { "parent": "object (required)", "properties": "object (required)" }, "returns": "object - created data source", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "list-data-source-templates", "description": "List available data source templates.", "parameters": {}, "returns": "object - template list", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "move-page", "description": "Move a page to a different parent.", "parameters": { "page_id": "string (required)", "parent": "object (required)" }, "returns": "object - moved page", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null }
+      ]
+    },
+    {
+      "source_mcp": "atlassian-mcp (Jira)",
+      "source_repo": "https://github.com/sooperset/mcp-atlassian",
+      "language": "Python",
+      "tools": [
+        { "name": "get_user_profile", "description": "Retrieve profile information for a specific Jira user.", "parameters": { "user_identifier": "string (required)" }, "returns": "string - JSON user profile", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Supports email, username, account ID, or key." },
+        { "name": "get_issue", "description": "Get detailed information about a Jira issue.", "parameters": { "issue_key": "string (required)", "fields": "string (optional)", "expand": "string (optional)" }, "returns": "string - JSON issue details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "search", "description": "Search for Jira issues using JQL.", "parameters": { "jql": "string (required)", "fields": "string (optional)", "limit": "integer (optional)", "start_at": "integer (optional)" }, "returns": "string - JSON search results", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Supports full JQL syntax." },
+        { "name": "search_fields", "description": "Search for available Jira fields.", "parameters": { "keyword": "string (optional)", "field_type": "string (optional)" }, "returns": "string - JSON field list", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_project_issues", "description": "Get issues from a specific Jira project.", "parameters": { "project_key": "string (required)", "status": "string (optional)", "limit": "integer (optional)" }, "returns": "string - JSON issue list", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_transitions", "description": "Get available transitions for a Jira issue.", "parameters": { "issue_key": "string (required)" }, "returns": "string - JSON transitions", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_worklog", "description": "Get worklog entries for a Jira issue.", "parameters": { "issue_key": "string (required)" }, "returns": "string - JSON worklog entries", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "download_attachments", "description": "Download attachments from a Jira issue.", "parameters": { "issue_key": "string (required)" }, "returns": "string - download confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_agile_boards", "description": "List agile boards in Jira.", "parameters": { "board_type": "string (optional)", "project_key": "string (optional)" }, "returns": "string - JSON board list", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_board_issues", "description": "Get issues from a specific agile board.", "parameters": { "board_id": "integer (required)", "jql": "string (optional)" }, "returns": "string - JSON issue list", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_sprints_from_board", "description": "Get sprints for a specific board.", "parameters": { "board_id": "integer (required)", "state": "string (optional)" }, "returns": "string - JSON sprint list", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_sprint_issues", "description": "Get issues in a specific sprint.", "parameters": { "sprint_id": "integer (required)", "fields": "string (optional)" }, "returns": "string - JSON issue list", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_link_types", "description": "Get available issue link types.", "parameters": {}, "returns": "string - JSON link types", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "create_issue", "description": "Create a new Jira issue.", "parameters": { "project_key": "string (required)", "summary": "string (required)", "issue_type": "string (required)", "description": "string (optional)", "assignee": "string (optional)", "labels": "string[] (optional)", "priority": "string (optional)", "components": "string[] (optional)" }, "returns": "string - JSON created issue", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "batch_create_issues", "description": "Create multiple Jira issues in batch.", "parameters": { "issues": "array (required)" }, "returns": "string - JSON created issues", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "batch_get_changelogs", "description": "Get changelogs for multiple issues.", "parameters": { "issue_keys": "string[] (required)" }, "returns": "string - JSON changelogs", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "update_issue", "description": "Update an existing Jira issue.", "parameters": { "issue_key": "string (required)", "fields": "object (required)" }, "returns": "string - JSON updated issue", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "delete_issue", "description": "Delete a Jira issue.", "parameters": { "issue_key": "string (required)" }, "returns": "string - deletion confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "add_comment", "description": "Add a comment to a Jira issue.", "parameters": { "issue_key": "string (required)", "body": "string (required)" }, "returns": "string - JSON comment", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "edit_comment", "description": "Edit a comment on a Jira issue.", "parameters": { "issue_key": "string (required)", "comment_id": "string (required)", "body": "string (required)" }, "returns": "string - JSON updated comment", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "add_worklog", "description": "Add a worklog entry to a Jira issue.", "parameters": { "issue_key": "string (required)", "time_spent": "string (required)", "comment": "string (optional)" }, "returns": "string - JSON worklog entry", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "link_to_epic", "description": "Link an issue to an epic.", "parameters": { "issue_key": "string (required)", "epic_key": "string (required)" }, "returns": "string - confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "create_issue_link", "description": "Create a link between two issues.", "parameters": { "link_type": "string (required)", "inward_issue_key": "string (required)", "outward_issue_key": "string (required)" }, "returns": "string - confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "create_remote_issue_link", "description": "Create a remote link on an issue.", "parameters": { "issue_key": "string (required)", "url": "string (required)", "title": "string (required)" }, "returns": "string - confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "remove_issue_link", "description": "Remove a link between issues.", "parameters": { "link_id": "string (required)" }, "returns": "string - confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "transition_issue", "description": "Transition a Jira issue to a new status.", "parameters": { "issue_key": "string (required)", "transition_id": "string (required)", "comment": "string (optional)" }, "returns": "string - confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "create_sprint", "description": "Create a new sprint.", "parameters": { "board_id": "integer (required)", "name": "string (required)", "start_date": "string (optional)", "end_date": "string (optional)" }, "returns": "string - JSON sprint", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "update_sprint", "description": "Update an existing sprint.", "parameters": { "sprint_id": "integer (required)", "name": "string (optional)", "state": "string (optional)", "start_date": "string (optional)", "end_date": "string (optional)" }, "returns": "string - JSON updated sprint", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_project_versions", "description": "Get versions for a Jira project.", "parameters": { "project_key": "string (required)" }, "returns": "string - JSON version list", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_all_projects", "description": "List all accessible Jira projects.", "parameters": {}, "returns": "string - JSON project list", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "create_version", "description": "Create a new version in a project.", "parameters": { "project_key": "string (required)", "name": "string (required)", "description": "string (optional)", "release_date": "string (optional)" }, "returns": "string - JSON version", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "batch_create_versions", "description": "Create multiple versions in batch.", "parameters": { "versions": "array (required)" }, "returns": "string - JSON created versions", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "jira_get_issue_dates", "description": "Get date-related fields for a Jira issue.", "parameters": { "issue_key": "string (required)" }, "returns": "string - JSON date fields", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "jira_get_issue_sla", "description": "Get SLA information for a Jira issue.", "parameters": { "issue_key": "string (required)" }, "returns": "string - JSON SLA data", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Jira Service Management." }
+      ]
+    },
+    {
+      "source_mcp": "atlassian-mcp (Confluence)",
+      "source_repo": "https://github.com/sooperset/mcp-atlassian",
+      "language": "Python",
+      "tools": [
+        { "name": "search", "description": "Search Confluence content using text or CQL queries.", "parameters": { "query": "string (required)", "spaces": "string (optional)", "limit": "integer (optional)", "include_personal_spaces": "boolean (optional)" }, "returns": "string - JSON search results", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Supports both simple text and CQL syntax." },
+        { "name": "get_page", "description": "Get a Confluence page by ID or space/title.", "parameters": { "page_id": "string (optional)", "space_key": "string (optional)", "title": "string (optional)", "include_body": "boolean (optional)" }, "returns": "string - JSON page content", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_page_children", "description": "Get child pages of a specific page.", "parameters": { "page_id": "string (required)", "limit": "integer (optional)" }, "returns": "string - JSON child pages", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_comments", "description": "Get comments on a Confluence page.", "parameters": { "page_id": "string (required)" }, "returns": "string - JSON comments", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_labels", "description": "Get labels for a Confluence page.", "parameters": { "page_id": "string (required)" }, "returns": "string - JSON labels", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "add_label", "description": "Add a label to a Confluence page.", "parameters": { "page_id": "string (required)", "label": "string (required)" }, "returns": "string - confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "create_page", "description": "Create a new Confluence page.", "parameters": { "space_key": "string (required)", "title": "string (required)", "body": "string (required)", "parent_id": "string (optional)" }, "returns": "string - JSON created page", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "update_page", "description": "Update an existing Confluence page.", "parameters": { "page_id": "string (required)", "title": "string (optional)", "body": "string (optional)", "version_comment": "string (optional)" }, "returns": "string - JSON updated page", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "delete_page", "description": "Delete a Confluence page.", "parameters": { "page_id": "string (required)" }, "returns": "string - deletion confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "add_comment", "description": "Add a comment to a Confluence page.", "parameters": { "page_id": "string (required)", "body": "string (required)" }, "returns": "string - JSON comment", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "search_user", "description": "Search for Confluence users.", "parameters": { "query": "string (required)" }, "returns": "string - JSON user results", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "confluence_get_page_views", "description": "Get view analytics for a Confluence page.", "parameters": { "page_id": "string (required)" }, "returns": "string - JSON view count data", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null }
+      ]
+    },
+    {
+      "source_mcp": "markdownify-mcp",
+      "source_repo": "https://github.com/zcaceres/markdownify-mcp",
+      "language": "TypeScript",
+      "tools": [
+        { "name": "youtube-to-markdown", "description": "Convert a YouTube video to markdown, including transcript if available.", "parameters": { "url": "string (required)" }, "returns": "string - markdown content with transcript", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Requires internet to fetch video metadata and transcript." },
+        { "name": "pdf-to-markdown", "description": "Convert a PDF file to markdown.", "parameters": { "filepath": "string (required)" }, "returns": "string - markdown content", "classification": "LOCAL", "local_equivalent": null, "notes": "Processes local PDF files." },
+        { "name": "bing-search-to-markdown", "description": "Convert a Bing search results page to markdown.", "parameters": { "url": "string (required)" }, "returns": "string - markdown search results", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Requires internet to fetch Bing results." },
+        { "name": "webpage-to-markdown", "description": "Convert a webpage to markdown.", "parameters": { "url": "string (required)" }, "returns": "string - markdown content", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Fetches and converts remote webpages." },
+        { "name": "image-to-markdown", "description": "Convert an image to markdown, including metadata and description.", "parameters": { "filepath": "string (required)" }, "returns": "string - markdown with image metadata", "classification": "LOCAL", "local_equivalent": null, "notes": "Processes local image files." },
+        { "name": "audio-to-markdown", "description": "Convert an audio file to markdown, including transcription if possible.", "parameters": { "filepath": "string (required)" }, "returns": "string - markdown with transcription", "classification": "LOCAL", "local_equivalent": null, "notes": "Processes local audio files." },
+        { "name": "docx-to-markdown", "description": "Convert a DOCX file to markdown.", "parameters": { "filepath": "string (required)" }, "returns": "string - markdown content", "classification": "LOCAL", "local_equivalent": null, "notes": "Processes local DOCX files." },
+        { "name": "xlsx-to-markdown", "description": "Convert an XLSX file to markdown.", "parameters": { "filepath": "string (required)" }, "returns": "string - markdown table content", "classification": "LOCAL", "local_equivalent": null, "notes": "Processes local XLSX files." },
+        { "name": "pptx-to-markdown", "description": "Convert a PPTX file to markdown.", "parameters": { "filepath": "string (required)" }, "returns": "string - markdown content", "classification": "LOCAL", "local_equivalent": null, "notes": "Processes local PPTX files." },
+        { "name": "get-markdown-file", "description": "Get a markdown file by absolute file path.", "parameters": { "filepath": "string (required)" }, "returns": "string - markdown file contents", "classification": "LOCAL", "local_equivalent": null, "notes": "Reads local markdown files." }
+      ]
+    },
+    {
+      "source_mcp": "docker-mcp",
+      "source_repo": "https://github.com/docker/docker-mcp",
+      "language": "Go",
+      "tools": [],
+      "notes": "Docker MCP Gateway is not a traditional tool-providing MCP server. It acts as a proxy/gateway that manages and routes to containerized MCP servers. No direct tools are exposed - it orchestrates other MCP servers running in Docker containers."
+    },
+    {
+      "source_mcp": "context7-mcp",
+      "source_repo": "https://github.com/upstash/context7",
+      "language": "TypeScript",
+      "tools": [
+        { "name": "resolve-library-id", "description": "Resolves a package/product name to a Context7-compatible library ID and returns matching libraries with documentation coverage stats.", "parameters": { "libraryName": "string (required)" }, "returns": "string - formatted list of matching libraries with IDs and stats", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Must be called before query-docs to obtain a valid library ID." },
+        { "name": "query-docs", "description": "Retrieves up-to-date documentation and code examples from Context7 for any programming library or framework.", "parameters": { "libraryId": "string (required)", "query": "string (required)", "tokens": "integer (optional, default 10000)" }, "returns": "string - documentation content and code examples", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Requires resolve-library-id first. Max 3 calls per question recommended." }
+      ]
+    },
+    {
+      "source_mcp": "exa-mcp",
+      "source_repo": "https://github.com/exa-labs/exa-mcp-server",
+      "language": "TypeScript",
+      "tools": [
+        { "name": "web_search_exa", "description": "Search the web for any topic and get clean, ready-to-use content from top search results.", "parameters": { "query": "string (required)", "numResults": "number (optional, default 8)", "livecrawl": "enum[fallback,preferred] (optional)", "type": "enum[auto,fast] (optional)", "contextMaxCharacters": "number (optional, default 10000)" }, "returns": "string - clean text content from search results", "classification": "NETWORK-REQUIRED", "local_equivalent": "firecrawl_search (self-hosted)", "notes": "Requires EXA_API_KEY." },
+        { "name": "crawling_exa", "description": "Extract content from a specific URL using Exa's crawling capabilities.", "parameters": { "url": "string (required)", "maxCharacters": "number (optional)" }, "returns": "string - extracted page content", "classification": "NETWORK-REQUIRED", "local_equivalent": "firecrawl_scrape (self-hosted) or markdownify-mcp/webpage-to-markdown", "notes": null },
+        { "name": "company_research_exa", "description": "Research a company and get comprehensive business information.", "parameters": { "companyName": "string (required)", "numResults": "number (optional)" }, "returns": "string - company information content", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "deep_researcher_start", "description": "Start an AI-powered deep research agent that performs comprehensive multi-step research.", "parameters": { "query": "string (required)" }, "returns": "string - research job ID", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Async - use deep_researcher_check to poll status." },
+        { "name": "deep_researcher_check", "description": "Check the status and results of a deep research job.", "parameters": { "researchId": "string (required)" }, "returns": "string - research status and results", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Poll until status is complete." },
+        { "name": "linkedin_search_exa", "description": "DEPRECATED: Search for LinkedIn profiles. Use people_search_exa instead.", "parameters": { "query": "string (required)" }, "returns": "string - LinkedIn profile results", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Deprecated in favor of people_search_exa." },
+        { "name": "people_search_exa", "description": "Find professional profiles and information about people.", "parameters": { "query": "string (required)", "numResults": "number (optional)" }, "returns": "string - people profile results", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Replacement for linkedin_search_exa." },
+        { "name": "web_search_advanced_exa", "description": "Advanced web search with fine-grained filtering including date ranges, domain filtering, and content type selection.", "parameters": { "query": "string (required)", "numResults": "number (optional)", "startPublishedDate": "string (optional)", "endPublishedDate": "string (optional)", "includeDomains": "string[] (optional)", "excludeDomains": "string[] (optional)", "category": "string (optional)" }, "returns": "string - filtered search results", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_code_context_exa", "description": "Find code examples, documentation, and programming context for development questions.", "parameters": { "query": "string (required)", "numResults": "number (optional)" }, "returns": "string - code examples and documentation", "classification": "NETWORK-REQUIRED", "local_equivalent": "context7-mcp/query-docs for library docs", "notes": null }
+      ]
+    },
+    {
+      "source_mcp": "firecrawl-mcp",
+      "source_repo": "https://github.com/mendableai/firecrawl-mcp-server",
+      "language": "TypeScript",
+      "tools": [
+        { "name": "firecrawl_scrape", "description": "Scrape content from a single URL with advanced format options (markdown, html, json, screenshot, branding).", "parameters": { "url": "string (required)", "formats": "string[] (optional)", "onlyMainContent": "boolean (optional)", "waitFor": "number (optional)", "jsonOptions": "object (optional)" }, "returns": "string - scraped content in requested format", "classification": "CONVERTIBLE", "local_equivalent": "markdownify-mcp/webpage-to-markdown for basic scraping; self-host Firecrawl for full feature parity", "notes": "Supports JSON schema extraction via LLM. Can self-host Firecrawl." },
+        { "name": "firecrawl_map", "description": "Map a website to discover all indexed URLs on the site.", "parameters": { "url": "string (required)", "search": "string (optional)", "includeSubdomains": "boolean (optional)", "limit": "number (optional)" }, "returns": "string - list of discovered URLs", "classification": "CONVERTIBLE", "local_equivalent": "Self-host Firecrawl for full feature parity", "notes": "Use before scrape to find the right page. Can self-host." },
+        { "name": "firecrawl_search", "description": "Search the web and optionally extract content from search results. Supports search operators.", "parameters": { "query": "string (required)", "limit": "number (optional)", "lang": "string (optional)", "country": "string (optional)", "scrapeOptions": "object (optional)" }, "returns": "string - search results with optional content", "classification": "CONVERTIBLE", "local_equivalent": "exa-mcp/web_search_exa or self-host Firecrawl", "notes": "Can self-host Firecrawl." },
+        { "name": "firecrawl_crawl", "description": "Start a crawl job on a website to extract content from multiple pages.", "parameters": { "url": "string (required)", "maxDiscoveryDepth": "number (optional)", "limit": "number (optional)", "allowExternalLinks": "boolean (optional)", "deduplicateSimilarURLs": "boolean (optional)" }, "returns": "string - operation ID for status checking", "classification": "CONVERTIBLE", "local_equivalent": "Self-host Firecrawl for full feature parity", "notes": "Async operation. Use firecrawl_check_crawl_status to poll. Can self-host." },
+        { "name": "firecrawl_check_crawl_status", "description": "Check the status of a crawl job.", "parameters": { "id": "string (required)" }, "returns": "string - crawl status and results", "classification": "CONVERTIBLE", "local_equivalent": "Self-host Firecrawl", "notes": "Companion to firecrawl_crawl." },
+        { "name": "firecrawl_extract", "description": "Extract structured information from web pages using LLM capabilities.", "parameters": { "urls": "string[] (required)", "prompt": "string (optional)", "schema": "object (optional)", "allowExternalLinks": "boolean (optional)", "enableWebSearch": "boolean (optional)" }, "returns": "string - structured extracted data", "classification": "CONVERTIBLE", "local_equivalent": "Self-host Firecrawl for full feature parity", "notes": "LLM-powered extraction. Can self-host." },
+        { "name": "firecrawl_agent", "description": "Autonomous web research agent that independently browses, searches, and extracts structured data.", "parameters": { "prompt": "string (required, max 10000 chars)", "urls": "string[] (optional)", "schema": "object (optional)" }, "returns": "string - job ID for status polling", "classification": "CONVERTIBLE", "local_equivalent": "Self-host Firecrawl for full feature parity", "notes": "Async - poll with firecrawl_agent_status. Can take 1-5+ minutes. Can self-host." },
+        { "name": "firecrawl_agent_status", "description": "Check the status of an agent job and retrieve results when complete.", "parameters": { "id": "string (required)" }, "returns": "string - agent status and results", "classification": "CONVERTIBLE", "local_equivalent": "Self-host Firecrawl", "notes": "Poll every 15-30 seconds. Keep polling for 2-3 minutes minimum." }
+      ]
+    },
+    {
+      "source_mcp": "supabase-mcp",
+      "source_repo": "https://github.com/supabase-community/supabase-mcp",
+      "language": "TypeScript",
+      "tools": [
+        { "name": "list_organizations", "description": "Lists all organizations that the user is a member of.", "parameters": {}, "returns": "array - organization objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Supabase Management API." },
+        { "name": "get_organization", "description": "Gets details for an organization including subscription plan.", "parameters": { "id": "string (required)" }, "returns": "object - organization details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "list_projects", "description": "Lists all Supabase projects for the user.", "parameters": {}, "returns": "array - project objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Use to discover project IDs." },
+        { "name": "get_project", "description": "Gets details for a Supabase project.", "parameters": { "id": "string (required)" }, "returns": "object - project details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_cost", "description": "Gets the cost of creating a new project or branch.", "parameters": { "type": "enum[project,branch] (required)", "organization_id": "string (required)" }, "returns": "string - cost description", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "confirm_cost", "description": "Ask the user to confirm their understanding of the cost. Returns a unique ID for confirmation.", "parameters": { "type": "enum[project,branch] (required)", "recurrence": "enum[hourly,monthly] (required)", "amount": "number (required)" }, "returns": "string - cost confirmation ID", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Must call get_cost first." },
+        { "name": "create_project", "description": "Creates a new Supabase project.", "parameters": { "name": "string (required)", "region": "string (required)", "organization_id": "string (required)", "confirm_cost_id": "string (required)" }, "returns": "object - created project", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Requires cost confirmation." },
+        { "name": "pause_project", "description": "Pauses a Supabase project.", "parameters": { "project_id": "string (required)" }, "returns": "object - success confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "restore_project", "description": "Restores a Supabase project.", "parameters": { "project_id": "string (required)" }, "returns": "object - success confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "list_tables", "description": "Lists all tables in the database including their columns and metadata.", "parameters": { "project_id": "string (required)", "schemas": "string[] (optional)" }, "returns": "array - table definitions", "classification": "CONVERTIBLE", "local_equivalent": "Direct SQL against local Supabase: SELECT * FROM information_schema.tables", "notes": "Can point to local Supabase instance." },
+        { "name": "list_extensions", "description": "Lists all extensions in the database.", "parameters": { "project_id": "string (required)" }, "returns": "array - extension objects", "classification": "CONVERTIBLE", "local_equivalent": "Direct SQL: SELECT * FROM pg_extension", "notes": "Can point to local Supabase instance." },
+        { "name": "list_migrations", "description": "Lists all migrations in the database.", "parameters": { "project_id": "string (required)" }, "returns": "array - migration objects", "classification": "CONVERTIBLE", "local_equivalent": "supabase migration list (CLI)", "notes": "Can point to local Supabase instance." },
+        { "name": "apply_migration", "description": "Applies a SQL migration to the database.", "parameters": { "project_id": "string (required)", "name": "string (required)", "query": "string (required)" }, "returns": "object - migration result", "classification": "CONVERTIBLE", "local_equivalent": "supabase migration up (CLI)", "notes": "Can point to local Supabase instance." },
+        { "name": "execute_sql", "description": "Executes raw SQL against the database.", "parameters": { "project_id": "string (required)", "query": "string (required)" }, "returns": "object - query results", "classification": "CONVERTIBLE", "local_equivalent": "psql or any PostgreSQL client against local Supabase", "notes": "Can point to local Supabase instance." },
+        { "name": "search_docs", "description": "Search the Supabase documentation.", "parameters": { "query": "string (required)" }, "returns": "array - documentation results", "classification": "NETWORK-REQUIRED", "local_equivalent": "context7-mcp/query-docs with Supabase library", "notes": "Uses GraphQL against Supabase docs." },
+        { "name": "list_edge_functions", "description": "Lists all edge functions in a project.", "parameters": { "project_id": "string (required)" }, "returns": "array - edge function objects", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "get_edge_function", "description": "Gets details of a specific edge function.", "parameters": { "project_id": "string (required)", "function_slug": "string (required)" }, "returns": "object - edge function details", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "deploy_edge_function", "description": "Deploys an edge function to a project.", "parameters": { "project_id": "string (required)", "name": "string (required)", "entrypoint_path": "string (required)", "import_map_path": "string (optional)" }, "returns": "object - deployed function details", "classification": "NETWORK-REQUIRED", "local_equivalent": "supabase functions deploy (CLI)", "notes": null },
+        { "name": "get_logs", "description": "Get logs for a Supabase project.", "parameters": { "project_id": "string (required)", "service": "string (required)" }, "returns": "array - log entries", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Debugging tool." },
+        { "name": "get_advisors", "description": "Get performance advisors and recommendations for a project.", "parameters": { "project_id": "string (required)" }, "returns": "array - advisor recommendations", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Debugging tool." },
+        { "name": "get_project_url", "description": "Gets the API URL for a project.", "parameters": { "project_id": "string (required)" }, "returns": "string - project API URL", "classification": "CONVERTIBLE", "local_equivalent": "Local Supabase URL (typically http://localhost:54321)", "notes": null },
+        { "name": "get_publishable_keys", "description": "Gets the anon and service role API keys for a project.", "parameters": { "project_id": "string (required)" }, "returns": "object - API keys", "classification": "CONVERTIBLE", "local_equivalent": "supabase status (CLI) for local keys", "notes": null },
+        { "name": "generate_typescript_types", "description": "Generates TypeScript types for a project's database schema.", "parameters": { "project_id": "string (required)" }, "returns": "string - TypeScript type definitions", "classification": "CONVERTIBLE", "local_equivalent": "supabase gen types typescript (CLI)", "notes": null },
+        { "name": "list_storage_buckets", "description": "Lists all storage buckets in a Supabase project.", "parameters": { "project_id": "string (required)" }, "returns": "array - bucket objects", "classification": "CONVERTIBLE", "local_equivalent": "Direct S3-compatible API against local Supabase storage", "notes": null },
+        { "name": "get_storage_config", "description": "Get the storage config for a Supabase project.", "parameters": { "project_id": "string (required)" }, "returns": "object - storage configuration", "classification": "CONVERTIBLE", "local_equivalent": null, "notes": null },
+        { "name": "update_storage_config", "description": "Update the storage config for a Supabase project.", "parameters": { "project_id": "string (required)", "config": "object (required)" }, "returns": "object - success confirmation", "classification": "CONVERTIBLE", "local_equivalent": null, "notes": "Config includes fileSizeLimit, imageTransformation, s3Protocol settings." },
+        { "name": "create_branch", "description": "Creates a development branch on a Supabase project with all migrations applied to a fresh database.", "parameters": { "project_id": "string (required)", "name": "string (optional, default 'develop')", "confirm_cost_id": "string (required)" }, "returns": "object - branch details with project_ref", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": "Requires cost confirmation." },
+        { "name": "list_branches", "description": "Lists all development branches of a Supabase project.", "parameters": { "project_id": "string (required)" }, "returns": "array - branch objects with status", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "delete_branch", "description": "Deletes a development branch.", "parameters": { "branch_id": "string (required)" }, "returns": "object - success confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "merge_branch", "description": "Merges migrations and edge functions from a development branch to production.", "parameters": { "branch_id": "string (required)" }, "returns": "object - success confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "reset_branch", "description": "Resets migrations of a development branch. Untracked data or schema changes will be lost.", "parameters": { "branch_id": "string (required)", "migration_version": "string (optional)" }, "returns": "object - success confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null },
+        { "name": "rebase_branch", "description": "Rebases a development branch on production to handle migration drift.", "parameters": { "branch_id": "string (required)" }, "returns": "object - success confirmation", "classification": "NETWORK-REQUIRED", "local_equivalent": null, "notes": null }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,601 @@
+[
+  {
+    "repo": "git@github.com:CYPKNFT/anthropic-sdk-python.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/ai-ml/anthropic-sdk-python",
+    "cloned_at": "2026-02-14T03:18:20Z",
+    "depth": 1,
+    "commit_hash": "cd1b39bf073c5482ed1c717f11147365eb68bbe9",
+    "size_mb": 6,
+    "doc_paths": ["examples", "README.md", "CONTRIBUTING.md", "CHANGELOG.md"],
+    "category": "ai-ml",
+    "library": "anthropic-sdk-python"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/chroma.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/ai-ml/chromadb",
+    "cloned_at": "2026-02-14T03:18:20Z",
+    "depth": 1,
+    "commit_hash": "ead5dff7bf964322c7494f2db2c81bd11b398821",
+    "size_mb": 67,
+    "doc_paths": ["docs", "examples", "README.md"],
+    "category": "ai-ml",
+    "library": "chromadb"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/diffusers.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/ai-ml/diffusers",
+    "cloned_at": "2026-02-14T03:18:20Z",
+    "depth": 1,
+    "commit_hash": "8abcf351c99ee6e6a4b7f405a2cf489851e36672",
+    "size_mb": 58,
+    "doc_paths": ["docs", "examples", "README.md", "CONTRIBUTING.md"],
+    "category": "ai-ml",
+    "library": "diffusers"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/docling.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/ai-ml/docling",
+    "cloned_at": "2026-02-14T03:18:20Z",
+    "depth": 1,
+    "commit_hash": "16b2081035cacf35b7a3209ce2f663891ffdb0dc",
+    "size_mb": 205,
+    "doc_paths": ["docs", "README.md", "CONTRIBUTING.md", "CHANGELOG.md"],
+    "category": "ai-ml",
+    "library": "docling"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/llama.cpp.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/ai-ml/llama.cpp",
+    "cloned_at": "2026-02-14T03:18:20Z",
+    "depth": 1,
+    "commit_hash": "0ccbfdef3e0a635530aec490f863d83edc22cbc4",
+    "size_mb": 158,
+    "doc_paths": ["docs", "examples", "README.md", "CONTRIBUTING.md"],
+    "category": "ai-ml",
+    "library": "llama.cpp"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/ollama.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/ai-ml/ollama",
+    "cloned_at": "2026-02-14T03:18:20Z",
+    "depth": 1,
+    "commit_hash": "f0a07a353b0892decebd5364443ffd2dde5f5679",
+    "size_mb": 83,
+    "doc_paths": ["docs", "README.md", "CONTRIBUTING.md"],
+    "category": "ai-ml",
+    "library": "ollama"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/openai-python.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/ai-ml/openai-python",
+    "cloned_at": "2026-02-14T03:18:20Z",
+    "depth": 1,
+    "commit_hash": "3e0c05b84a2056870abf3bd6a5e7849020209cc3",
+    "size_mb": 10,
+    "doc_paths": ["examples", "README.md", "CONTRIBUTING.md", "CHANGELOG.md"],
+    "category": "ai-ml",
+    "library": "openai-python"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/qdrant.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/ai-ml/qdrant",
+    "cloned_at": "2026-02-14T03:18:21Z",
+    "depth": 1,
+    "commit_hash": "bdd4bb5180f4a4fb378dd3dedf5c307e8a8b74e5",
+    "size_mb": 33,
+    "doc_paths": ["docs", "README.md"],
+    "category": "ai-ml",
+    "library": "qdrant"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/vllm.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/ai-ml/vllm",
+    "cloned_at": "2026-02-14T03:18:21Z",
+    "depth": 1,
+    "commit_hash": "c027541eaf05c6ca1e9a544804afe28caef671fc",
+    "size_mb": 96,
+    "doc_paths": ["docs", "examples", "README.md", "CONTRIBUTING.md"],
+    "category": "ai-ml",
+    "library": "vllm"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/fiber.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/go/fiber",
+    "cloned_at": "2026-02-14T03:18:21Z",
+    "depth": 1,
+    "commit_hash": "89bac0e6d721489ff509fbfcec3662d3a2c763eb",
+    "size_mb": 6,
+    "doc_paths": ["docs"],
+    "category": "go",
+    "library": "fiber"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/gin.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/go/gin",
+    "cloned_at": "2026-02-14T03:18:21Z",
+    "depth": 1,
+    "commit_hash": "71cefce08e9ee91f6fb841a668207ccfda1df169",
+    "size_mb": 2,
+    "doc_paths": ["docs", "examples", "README.md", "CONTRIBUTING.md", "CHANGELOG.md"],
+    "category": "go",
+    "library": "gin"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/go.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/go/go",
+    "cloned_at": "2026-02-14T03:18:21Z",
+    "depth": 1,
+    "commit_hash": "c186fe87686819cdf4dea49e1c556e9bc6e12e23",
+    "size_mb": 212,
+    "doc_paths": ["README.md", "CONTRIBUTING.md"],
+    "category": "go",
+    "library": "go"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/gorm.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/go/gorm",
+    "cloned_at": "2026-02-14T03:18:21Z",
+    "depth": 1,
+    "commit_hash": "4380dd6dd1a56b7438cec1f4c5a786d006a2c29e",
+    "size_mb": 3,
+    "doc_paths": ["README.md"],
+    "category": "go",
+    "library": "gorm"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/docs.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/infra/docker-docs",
+    "cloned_at": "2026-02-14T03:18:21Z",
+    "depth": 1,
+    "commit_hash": "04d32f1acbd83797131c23e0c9c156200230c371",
+    "size_mb": 81,
+    "doc_paths": ["README.md", "CONTRIBUTING.md"],
+    "category": "infra",
+    "library": "docker-docs"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/website.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/infra/kubernetes-website",
+    "cloned_at": "2026-02-14T03:18:21Z",
+    "depth": 1,
+    "commit_hash": "db2d0ebe81c657459ec61809ee5ca301ff2d22d7",
+    "size_mb": 746,
+    "doc_paths": ["README.md", "CONTRIBUTING.md"],
+    "category": "infra",
+    "library": "kubernetes-website"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/nginx.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/infra/nginx",
+    "cloned_at": "2026-02-14T03:18:21Z",
+    "depth": 1,
+    "commit_hash": "bf0508fabfbfa2fa778edbf5b94d5c54a952156d",
+    "size_mb": 11,
+    "doc_paths": ["docs", "README.md", "CONTRIBUTING.md"],
+    "category": "infra",
+    "library": "nginx"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/terraform.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/infra/terraform",
+    "cloned_at": "2026-02-14T03:18:22Z",
+    "depth": 1,
+    "commit_hash": "9d6cc85d0531018cf01868970d9dbf7a21ae99d0",
+    "size_mb": 46,
+    "doc_paths": ["docs", "README.md", "CHANGELOG.md"],
+    "category": "infra",
+    "library": "terraform"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/drizzle-orm.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/javascript/drizzle-orm",
+    "cloned_at": "2026-02-14T03:18:22Z",
+    "depth": 1,
+    "commit_hash": "e8e6edfef5ca69c6188d320388ad440265911057",
+    "size_mb": 30,
+    "doc_paths": ["docs", "README.md", "CONTRIBUTING.md"],
+    "category": "javascript",
+    "library": "drizzle-orm"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/express.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/javascript/express",
+    "cloned_at": "2026-02-14T03:18:22Z",
+    "depth": 1,
+    "commit_hash": "1140301f6a0ed5a05bc1ef38d48294f75a49580c",
+    "size_mb": 2,
+    "doc_paths": ["examples", "README.md"],
+    "category": "javascript",
+    "library": "express"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/hono.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/javascript/hono",
+    "cloned_at": "2026-02-14T03:18:22Z",
+    "depth": 1,
+    "commit_hash": "8b179354c10f13eaca87a24507d909886c39f124",
+    "size_mb": 8,
+    "doc_paths": ["docs", "README.md"],
+    "category": "javascript",
+    "library": "hono"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/next.js.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/javascript/next.js",
+    "cloned_at": "2026-02-14T03:18:23Z",
+    "depth": 1,
+    "commit_hash": "40b924359474771cd11c25bc14bfa44d2a7024bb",
+    "size_mb": 277,
+    "doc_paths": ["docs", "examples", "README.md", "CONTRIBUTING.md"],
+    "category": "javascript",
+    "library": "next.js"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/node.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/javascript/node",
+    "cloned_at": "2026-02-14T03:18:23Z",
+    "depth": 1,
+    "commit_hash": "2de34822cc9a19621a663e3f22b00b9a01697635",
+    "size_mb": 862,
+    "doc_paths": ["README.md", "CONTRIBUTING.md", "CHANGELOG.md"],
+    "category": "javascript",
+    "library": "node"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/prisma.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/javascript/prisma",
+    "cloned_at": "2026-02-14T03:18:24Z",
+    "depth": 1,
+    "commit_hash": "17e19752529763fe617fa0b5de17235282a8cbef",
+    "size_mb": 70,
+    "doc_paths": ["docs", "examples", "README.md", "CONTRIBUTING.md"],
+    "category": "javascript",
+    "library": "prisma"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/react.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/javascript/react",
+    "cloned_at": "2026-02-14T03:18:24Z",
+    "depth": 1,
+    "commit_hash": "e8c6362678c8bc86a02b8444d2c3f597b3dc4e22",
+    "size_mb": 67,
+    "doc_paths": ["README.md", "CONTRIBUTING.md", "CHANGELOG.md"],
+    "category": "javascript",
+    "library": "react"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/ui.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/javascript/shadcn-ui",
+    "cloned_at": "2026-02-14T03:18:24Z",
+    "depth": 1,
+    "commit_hash": "e1af950724a9cce188d0e856d8a10b2ca070d612",
+    "size_mb": 143,
+    "doc_paths": ["README.md", "CONTRIBUTING.md"],
+    "category": "javascript",
+    "library": "shadcn-ui"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/svelte.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/javascript/svelte",
+    "cloned_at": "2026-02-14T03:18:24Z",
+    "depth": 1,
+    "commit_hash": "220b526d3aac9db5ba06181165a9c24a663f178b",
+    "size_mb": 41,
+    "doc_paths": ["documentation", "README.md", "CONTRIBUTING.md"],
+    "category": "javascript",
+    "library": "svelte"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/tailwindcss.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/javascript/tailwindcss",
+    "cloned_at": "2026-02-14T03:18:24Z",
+    "depth": 1,
+    "commit_hash": "257dc581ba4a45eb34578eddad69905166bf8388",
+    "size_mb": 8,
+    "doc_paths": ["README.md", "CHANGELOG.md"],
+    "category": "javascript",
+    "library": "tailwindcss"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/trpc.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/javascript/trpc",
+    "cloned_at": "2026-02-14T03:18:24Z",
+    "depth": 1,
+    "commit_hash": "537096ab5d18552caae6bb2325a6849c947382f6",
+    "size_mb": 11,
+    "doc_paths": ["examples", "README.md", "CONTRIBUTING.md"],
+    "category": "javascript",
+    "library": "trpc"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/core.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/javascript/vue",
+    "cloned_at": "2026-02-14T03:18:24Z",
+    "depth": 1,
+    "commit_hash": "09dec962ae9c2e2ad49e584cef5f416a0d4558ff",
+    "size_mb": 10,
+    "doc_paths": ["README.md", "CHANGELOG.md"],
+    "category": "javascript",
+    "library": "vue"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/zod.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/javascript/zod",
+    "cloned_at": "2026-02-14T03:18:24Z",
+    "depth": 1,
+    "commit_hash": "3cd45ebcbcf06a3f16e702a010074dfceca3ea50",
+    "size_mb": 22,
+    "doc_paths": ["README.md", "CONTRIBUTING.md"],
+    "category": "javascript",
+    "library": "zod"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/cpython.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/python/cpython",
+    "cloned_at": "2026-02-14T03:18:25Z",
+    "depth": 1,
+    "commit_hash": "fdbc135f9cf57599cca8aeeed947d0b736fdb197",
+    "size_mb": 182,
+    "doc_paths": [],
+    "category": "python",
+    "library": "cpython"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/django.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/python/django",
+    "cloned_at": "2026-02-14T03:18:25Z",
+    "depth": 1,
+    "commit_hash": "08b4dfc5734f5d2fce685eabcd65385a6656db2f",
+    "size_mb": 73,
+    "doc_paths": ["docs"],
+    "category": "python",
+    "library": "django"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/fastapi.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/python/fastapi",
+    "cloned_at": "2026-02-14T03:18:25Z",
+    "depth": 1,
+    "commit_hash": "5420847d9fbdb442aa469b48d40bd61436bc5acc",
+    "size_mb": 52,
+    "doc_paths": ["docs", "README.md", "CONTRIBUTING.md"],
+    "category": "python",
+    "library": "fastapi"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/flask.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/python/flask",
+    "cloned_at": "2026-02-14T03:18:25Z",
+    "depth": 1,
+    "commit_hash": "d98eb69a354158252854ed4a5c9778e03d089191",
+    "size_mb": 4,
+    "doc_paths": ["docs", "examples", "README.md"],
+    "category": "python",
+    "library": "flask"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/langchain.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/python/langchain",
+    "cloned_at": "2026-02-14T03:18:25Z",
+    "depth": 1,
+    "commit_hash": "b97c629f9ade098236aa56d861a21706a9830f54",
+    "size_mb": 55,
+    "doc_paths": ["README.md", "CONTRIBUTING.md"],
+    "category": "python",
+    "library": "langchain"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/llama_index.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/python/llama_index",
+    "cloned_at": "2026-02-14T03:18:25Z",
+    "depth": 1,
+    "commit_hash": "7172d7ee30acd54cfd18da2cb87123cb5dc73417",
+    "size_mb": 805,
+    "doc_paths": ["docs", "README.md", "CONTRIBUTING.md", "CHANGELOG.md"],
+    "category": "python",
+    "library": "llama_index"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/numpy.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/python/numpy",
+    "cloned_at": "2026-02-14T03:18:25Z",
+    "depth": 1,
+    "commit_hash": "e3c0538bffb62e726d4484762dcbe230c0770000",
+    "size_mb": 49,
+    "doc_paths": ["README.md"],
+    "category": "python",
+    "library": "numpy"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/pandas.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/python/pandas",
+    "cloned_at": "2026-02-14T03:18:25Z",
+    "depth": 1,
+    "commit_hash": "fde14399126a9cbee4b3f2623040af677a6ff804",
+    "size_mb": 70,
+    "doc_paths": ["README.md"],
+    "category": "python",
+    "library": "pandas"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/pydantic.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/python/pydantic",
+    "cloned_at": "2026-02-14T03:18:26Z",
+    "depth": 1,
+    "commit_hash": "a910cae58661194d5a56b2f1300ebae9a8a747a3",
+    "size_mb": 14,
+    "doc_paths": ["docs", "README.md"],
+    "category": "python",
+    "library": "pydantic"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/pytest.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/python/pytest",
+    "cloned_at": "2026-02-14T03:18:26Z",
+    "depth": 1,
+    "commit_hash": "3c37b551e71c8b18c5323dac8a27d248bb98a5a9",
+    "size_mb": 10,
+    "doc_paths": [],
+    "category": "python",
+    "library": "pytest"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/pytorch.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/python/pytorch",
+    "cloned_at": "2026-02-14T03:18:26Z",
+    "depth": 1,
+    "commit_hash": "f2057ec5bc6f42e0039e239e70bf1e7a7fdc0dcb",
+    "size_mb": 275,
+    "doc_paths": ["docs", "README.md", "CONTRIBUTING.md"],
+    "category": "python",
+    "library": "pytorch"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/requests.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/python/requests",
+    "cloned_at": "2026-02-14T03:18:26Z",
+    "depth": 1,
+    "commit_hash": "da9113c0466850a425e554630a732ec1f7d045fc",
+    "size_mb": 9,
+    "doc_paths": ["docs", "README.md"],
+    "category": "python",
+    "library": "requests"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/sqlalchemy.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/python/sqlalchemy",
+    "cloned_at": "2026-02-14T03:18:26Z",
+    "depth": 1,
+    "commit_hash": "cf0cc646d6700b25a0c7314ec1f9fe75ef1692ab",
+    "size_mb": 33,
+    "doc_paths": ["examples"],
+    "category": "python",
+    "library": "sqlalchemy"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/transformers.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/python/transformers",
+    "cloned_at": "2026-02-14T03:18:26Z",
+    "depth": 1,
+    "commit_hash": "c9ea365a7b56326418769a4ba4682864d407ed63",
+    "size_mb": 109,
+    "doc_paths": ["docs", "examples", "README.md", "CONTRIBUTING.md"],
+    "category": "python",
+    "library": "transformers"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/axum.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/rust/axum",
+    "cloned_at": "2026-02-14T03:18:26Z",
+    "depth": 1,
+    "commit_hash": "8a9b03cb546bf3584324856bf5f9c6911ac33db5",
+    "size_mb": 4,
+    "doc_paths": ["examples", "README.md", "CONTRIBUTING.md", "CHANGELOG.md"],
+    "category": "rust",
+    "library": "axum"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/clap.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/rust/clap",
+    "cloned_at": "2026-02-14T03:18:26Z",
+    "depth": 1,
+    "commit_hash": "05bac738ebc886143cceb80dd6905a41b42952bf",
+    "size_mb": 6,
+    "doc_paths": ["examples", "README.md", "CONTRIBUTING.md", "CHANGELOG.md"],
+    "category": "rust",
+    "library": "clap"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/book.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/rust/rust-book",
+    "cloned_at": "2026-02-14T03:18:26Z",
+    "depth": 1,
+    "commit_hash": "05d114287b7d6f6c9253d5242540f00fbd6172ab",
+    "size_mb": 25,
+    "doc_paths": ["README.md", "CONTRIBUTING.md"],
+    "category": "rust",
+    "library": "rust-book"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/rust.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/rust/rust",
+    "cloned_at": "2026-02-14T03:18:27Z",
+    "depth": 1,
+    "commit_hash": "a423f68a0d75656eabab4982a06bed9f316f7109",
+    "size_mb": 422,
+    "doc_paths": ["README.md", "CONTRIBUTING.md"],
+    "category": "rust",
+    "library": "rust"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/serde.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/rust/serde",
+    "cloned_at": "2026-02-14T03:18:27Z",
+    "depth": 1,
+    "commit_hash": "5fd91333c7dc942a2f54539b17982f0c5bbc0790",
+    "size_mb": 3,
+    "doc_paths": ["README.md", "CONTRIBUTING.md"],
+    "category": "rust",
+    "library": "serde"
+  }
+,
+  {
+    "repo": "git@github.com:CYPKNFT/tokio.git",
+    "local_path": "/Users/lucassaintlaurent/Desktop/Workspace/GitHubVault/OfflineMPCs/docs/rust/tokio",
+    "cloned_at": "2026-02-14T03:18:27Z",
+    "depth": 1,
+    "commit_hash": "9e7e1ef7ad30ad84f54a047ecd65b78e5973a9c4",
+    "size_mb": 9,
+    "doc_paths": ["docs", "examples", "README.md", "CONTRIBUTING.md"],
+    "category": "rust",
+    "library": "tokio"
+  }
+]

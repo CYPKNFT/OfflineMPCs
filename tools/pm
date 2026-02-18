@@ -1,0 +1,476 @@
+#!/usr/bin/env python3
+"""
+pm — Project management CLI backed by SQLite.
+
+A local replacement for Jira/Notion project management. All data lives
+in a single SQLite database at data/projects.db. Supports projects,
+issues, sprints, comments, and labels.
+
+Part of the OfflineMPCs self-hosted stack.
+Replaces atlassian-mcp (Jira) + notion-mcp project tracking features.
+
+Usage:
+    ./tools/pm init                              # Create the database schema
+    ./tools/pm project create "My Project"       # Create a project
+    ./tools/pm project list                      # List all projects
+    ./tools/pm issue create "Fix bug" --project 1 --priority high
+    ./tools/pm issue list                        # List all issues
+    ./tools/pm issue list --project 1 --status open
+    ./tools/pm issue update 1 --status done
+    ./tools/pm issue show 1                      # Show issue with comments
+    ./tools/pm comment add 1 "Looks good"        # Add comment to issue #1
+    ./tools/pm sprint create "Sprint 1" --project 1 --start 2026-02-17 --end 2026-03-01
+    ./tools/pm sprint list --project 1
+    ./tools/pm sprint assign 1 --issues 1,2,3    # Assign issues to sprint
+    ./tools/pm stats --project 1                 # Project statistics
+
+Dependencies: sqlite3 (built into Python)
+"""
+
+import argparse
+import json
+import sqlite3
+import sys
+from datetime import datetime
+from pathlib import Path
+
+# ── Paths ─────────────────────────────────────────────────────────────
+BASE = Path(__file__).resolve().parent.parent
+DB_PATH = BASE / "data" / "projects.db"
+
+# ── Database Schema ───────────────────────────────────────────────────
+
+SCHEMA = """
+-- Projects table
+CREATE TABLE IF NOT EXISTS projects (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    description TEXT DEFAULT '',
+    created_at TEXT DEFAULT (datetime('now')),
+    updated_at TEXT DEFAULT (datetime('now'))
+);
+
+-- Issues table (the core work item)
+CREATE TABLE IF NOT EXISTS issues (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id INTEGER NOT NULL REFERENCES projects(id),
+    title TEXT NOT NULL,
+    description TEXT DEFAULT '',
+    status TEXT DEFAULT 'open' CHECK(status IN ('open','in_progress','review','done','closed')),
+    priority TEXT DEFAULT 'medium' CHECK(priority IN ('low','medium','high','critical')),
+    assignee TEXT DEFAULT '',
+    labels TEXT DEFAULT '',          -- comma-separated labels
+    sprint_id INTEGER REFERENCES sprints(id),
+    created_at TEXT DEFAULT (datetime('now')),
+    updated_at TEXT DEFAULT (datetime('now'))
+);
+
+-- Comments on issues
+CREATE TABLE IF NOT EXISTS comments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    issue_id INTEGER NOT NULL REFERENCES issues(id),
+    author TEXT DEFAULT 'user',
+    body TEXT NOT NULL,
+    created_at TEXT DEFAULT (datetime('now'))
+);
+
+-- Sprints (time-boxed iterations)
+CREATE TABLE IF NOT EXISTS sprints (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id INTEGER NOT NULL REFERENCES projects(id),
+    name TEXT NOT NULL,
+    start_date TEXT,
+    end_date TEXT,
+    status TEXT DEFAULT 'planned' CHECK(status IN ('planned','active','completed')),
+    created_at TEXT DEFAULT (datetime('now'))
+);
+
+-- Create indexes for common queries
+CREATE INDEX IF NOT EXISTS idx_issues_project ON issues(project_id);
+CREATE INDEX IF NOT EXISTS idx_issues_status ON issues(status);
+CREATE INDEX IF NOT EXISTS idx_issues_sprint ON issues(sprint_id);
+CREATE INDEX IF NOT EXISTS idx_comments_issue ON comments(issue_id);
+CREATE INDEX IF NOT EXISTS idx_sprints_project ON sprints(project_id);
+"""
+
+# ── Database Connection ───────────────────────────────────────────────
+
+def get_db():
+    """Get a database connection, creating the data directory if needed."""
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(DB_PATH))
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA foreign_keys=ON")
+    return conn
+
+def init_db():
+    """Create the database schema."""
+    conn = get_db()
+    conn.executescript(SCHEMA)
+    conn.close()
+    print(f"  Database initialized at {DB_PATH}")
+
+# ── Project Commands ──────────────────────────────────────────────────
+
+def project_create(args):
+    conn = get_db()
+    cur = conn.execute(
+        "INSERT INTO projects (name, description) VALUES (?, ?)",
+        (args.name, args.description or "")
+    )
+    conn.commit()
+    print(f"  Created project #{cur.lastrowid}: {args.name}")
+    conn.close()
+
+def project_list(args):
+    conn = get_db()
+    rows = conn.execute("""
+        SELECT p.*, COUNT(i.id) as issue_count
+        FROM projects p
+        LEFT JOIN issues i ON i.project_id = p.id
+        GROUP BY p.id
+        ORDER BY p.id
+    """).fetchall()
+    conn.close()
+
+    if not rows:
+        print("  No projects yet. Create one with: ./tools/pm project create \"Name\"")
+        return
+
+    print(f"  {'ID':<5} {'Name':<30} {'Issues':<8} {'Created':<20}")
+    print(f"  {'─'*5} {'─'*30} {'─'*8} {'─'*20}")
+    for r in rows:
+        print(f"  {r['id']:<5} {r['name']:<30} {r['issue_count']:<8} {r['created_at']:<20}")
+
+# ── Issue Commands ────────────────────────────────────────────────────
+
+def issue_create(args):
+    conn = get_db()
+    cur = conn.execute(
+        "INSERT INTO issues (project_id, title, description, priority, assignee, labels) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (args.project, args.title, args.description or "",
+         args.priority, args.assignee or "", args.labels or "")
+    )
+    conn.commit()
+    print(f"  Created issue #{cur.lastrowid}: {args.title}")
+    conn.close()
+
+def issue_list(args):
+    conn = get_db()
+    query = "SELECT i.*, p.name as project_name FROM issues i JOIN projects p ON p.id = i.project_id WHERE 1=1"
+    params = []
+
+    if args.project:
+        query += " AND i.project_id = ?"
+        params.append(args.project)
+    if args.status:
+        query += " AND i.status = ?"
+        params.append(args.status)
+    if args.priority:
+        query += " AND i.priority = ?"
+        params.append(args.priority)
+    if args.assignee:
+        query += " AND i.assignee = ?"
+        params.append(args.assignee)
+
+    query += " ORDER BY i.id DESC"
+    rows = conn.execute(query, params).fetchall()
+    conn.close()
+
+    if not rows:
+        print("  No issues found.")
+        return
+
+    # Status indicators
+    status_icon = {"open": "○", "in_progress": "◐", "review": "◑", "done": "●", "closed": "✗"}
+    prio_icon = {"low": "▽", "medium": "◇", "high": "△", "critical": "▲"}
+
+    print(f"  {'ID':<5} {'St':<3} {'P':<3} {'Title':<40} {'Project':<20} {'Assignee':<15}")
+    print(f"  {'─'*5} {'─'*3} {'─'*3} {'─'*40} {'─'*20} {'─'*15}")
+    for r in rows:
+        st = status_icon.get(r['status'], '?')
+        pr = prio_icon.get(r['priority'], '?')
+        title = r['title'][:40]
+        proj = r['project_name'][:20]
+        assignee = (r['assignee'] or '-')[:15]
+        print(f"  {r['id']:<5} {st:<3} {pr:<3} {title:<40} {proj:<20} {assignee:<15}")
+
+def issue_show(args):
+    conn = get_db()
+    issue = conn.execute(
+        "SELECT i.*, p.name as project_name FROM issues i "
+        "JOIN projects p ON p.id = i.project_id WHERE i.id = ?",
+        (args.id,)
+    ).fetchone()
+
+    if not issue:
+        print(f"  Issue #{args.id} not found")
+        conn.close()
+        return
+
+    comments = conn.execute(
+        "SELECT * FROM comments WHERE issue_id = ? ORDER BY created_at",
+        (args.id,)
+    ).fetchall()
+    conn.close()
+
+    print(f"  Issue #{issue['id']}: {issue['title']}")
+    print(f"  Project:    {issue['project_name']}")
+    print(f"  Status:     {issue['status']}")
+    print(f"  Priority:   {issue['priority']}")
+    print(f"  Assignee:   {issue['assignee'] or '-'}")
+    print(f"  Labels:     {issue['labels'] or '-'}")
+    print(f"  Sprint:     {issue['sprint_id'] or '-'}")
+    print(f"  Created:    {issue['created_at']}")
+    print(f"  Updated:    {issue['updated_at']}")
+
+    if issue['description']:
+        print(f"\n  Description:\n    {issue['description']}")
+
+    if comments:
+        print(f"\n  Comments ({len(comments)}):")
+        for c in comments:
+            print(f"    [{c['created_at']}] {c['author']}: {c['body']}")
+
+def issue_update(args):
+    conn = get_db()
+    updates = []
+    params = []
+
+    if args.status:
+        updates.append("status = ?")
+        params.append(args.status)
+    if args.priority:
+        updates.append("priority = ?")
+        params.append(args.priority)
+    if args.assignee is not None:
+        updates.append("assignee = ?")
+        params.append(args.assignee)
+    if args.title:
+        updates.append("title = ?")
+        params.append(args.title)
+    if args.labels is not None:
+        updates.append("labels = ?")
+        params.append(args.labels)
+
+    if not updates:
+        print("  Nothing to update. Provide --status, --priority, --assignee, --title, or --labels")
+        return
+
+    updates.append("updated_at = datetime('now')")
+    params.append(args.id)
+
+    conn.execute(f"UPDATE issues SET {', '.join(updates)} WHERE id = ?", params)
+    conn.commit()
+    print(f"  Updated issue #{args.id}")
+    conn.close()
+
+# ── Comment Commands ──────────────────────────────────────────────────
+
+def comment_add(args):
+    conn = get_db()
+    conn.execute(
+        "INSERT INTO comments (issue_id, author, body) VALUES (?, ?, ?)",
+        (args.issue_id, args.author or "user", args.body)
+    )
+    conn.commit()
+    print(f"  Added comment to issue #{args.issue_id}")
+    conn.close()
+
+# ── Sprint Commands ───────────────────────────────────────────────────
+
+def sprint_create(args):
+    conn = get_db()
+    cur = conn.execute(
+        "INSERT INTO sprints (project_id, name, start_date, end_date) VALUES (?, ?, ?, ?)",
+        (args.project, args.name, args.start, args.end)
+    )
+    conn.commit()
+    print(f"  Created sprint #{cur.lastrowid}: {args.name}")
+    conn.close()
+
+def sprint_list(args):
+    conn = get_db()
+    query = "SELECT s.*, COUNT(i.id) as issue_count FROM sprints s LEFT JOIN issues i ON i.sprint_id = s.id"
+    params = []
+    if args.project:
+        query += " WHERE s.project_id = ?"
+        params.append(args.project)
+    query += " GROUP BY s.id ORDER BY s.start_date"
+
+    rows = conn.execute(query, params).fetchall()
+    conn.close()
+
+    if not rows:
+        print("  No sprints yet.")
+        return
+
+    print(f"  {'ID':<5} {'Name':<25} {'Start':<12} {'End':<12} {'Status':<12} {'Issues':<8}")
+    print(f"  {'─'*5} {'─'*25} {'─'*12} {'─'*12} {'─'*12} {'─'*8}")
+    for r in rows:
+        print(f"  {r['id']:<5} {r['name']:<25} {(r['start_date'] or '-'):<12} "
+              f"{(r['end_date'] or '-'):<12} {r['status']:<12} {r['issue_count']:<8}")
+
+def sprint_assign(args):
+    conn = get_db()
+    issue_ids = [int(x.strip()) for x in args.issues.split(",")]
+    for iid in issue_ids:
+        conn.execute("UPDATE issues SET sprint_id = ?, updated_at = datetime('now') WHERE id = ?",
+                     (args.sprint_id, iid))
+    conn.commit()
+    print(f"  Assigned {len(issue_ids)} issues to sprint #{args.sprint_id}")
+    conn.close()
+
+# ── Stats ─────────────────────────────────────────────────────────────
+
+def show_stats(args):
+    conn = get_db()
+
+    query = "SELECT * FROM issues"
+    params = []
+    if args.project:
+        query += " WHERE project_id = ?"
+        params.append(args.project)
+
+    issues = conn.execute(query, params).fetchall()
+
+    if not issues:
+        print("  No issues found.")
+        conn.close()
+        return
+
+    # Count by status
+    status_counts = {}
+    priority_counts = {}
+    for i in issues:
+        status_counts[i['status']] = status_counts.get(i['status'], 0) + 1
+        priority_counts[i['priority']] = priority_counts.get(i['priority'], 0) + 1
+
+    print(f"  === Project Statistics ===\n")
+    print(f"  Total issues: {len(issues)}\n")
+
+    print(f"  By status:")
+    for status in ['open', 'in_progress', 'review', 'done', 'closed']:
+        count = status_counts.get(status, 0)
+        bar = '█' * count
+        print(f"    {status:<15} {count:>3}  {bar}")
+
+    print(f"\n  By priority:")
+    for prio in ['critical', 'high', 'medium', 'low']:
+        count = priority_counts.get(prio, 0)
+        bar = '█' * count
+        print(f"    {prio:<15} {count:>3}  {bar}")
+
+    conn.close()
+
+# ── CLI ───────────────────────────────────────────────────────────────
+
+def main():
+    parser = argparse.ArgumentParser(description="Project management CLI")
+    sub = parser.add_subparsers(dest="command")
+
+    # Init
+    sub.add_parser("init", help="Initialize the database")
+
+    # Project commands
+    proj = sub.add_parser("project", help="Manage projects")
+    proj_sub = proj.add_subparsers(dest="subcommand")
+    pc = proj_sub.add_parser("create")
+    pc.add_argument("name")
+    pc.add_argument("--description", "-d")
+    proj_sub.add_parser("list")
+
+    # Issue commands
+    issue = sub.add_parser("issue", help="Manage issues")
+    issue_sub = issue.add_subparsers(dest="subcommand")
+
+    ic = issue_sub.add_parser("create")
+    ic.add_argument("title")
+    ic.add_argument("--project", "-p", type=int, required=True)
+    ic.add_argument("--description", "-d")
+    ic.add_argument("--priority", default="medium", choices=["low", "medium", "high", "critical"])
+    ic.add_argument("--assignee")
+    ic.add_argument("--labels")
+
+    il = issue_sub.add_parser("list")
+    il.add_argument("--project", "-p", type=int)
+    il.add_argument("--status", "-s")
+    il.add_argument("--priority")
+    il.add_argument("--assignee")
+
+    ish = issue_sub.add_parser("show")
+    ish.add_argument("id", type=int)
+
+    iu = issue_sub.add_parser("update")
+    iu.add_argument("id", type=int)
+    iu.add_argument("--status", "-s")
+    iu.add_argument("--priority")
+    iu.add_argument("--assignee")
+    iu.add_argument("--title")
+    iu.add_argument("--labels")
+
+    # Comment commands
+    comment = sub.add_parser("comment", help="Manage comments")
+    comment_sub = comment.add_subparsers(dest="subcommand")
+    ca = comment_sub.add_parser("add")
+    ca.add_argument("issue_id", type=int)
+    ca.add_argument("body")
+    ca.add_argument("--author", default="user")
+
+    # Sprint commands
+    sprint = sub.add_parser("sprint", help="Manage sprints")
+    sprint_sub = sprint.add_subparsers(dest="subcommand")
+
+    sc = sprint_sub.add_parser("create")
+    sc.add_argument("name")
+    sc.add_argument("--project", "-p", type=int, required=True)
+    sc.add_argument("--start")
+    sc.add_argument("--end")
+
+    sl = sprint_sub.add_parser("list")
+    sl.add_argument("--project", "-p", type=int)
+
+    sa = sprint_sub.add_parser("assign")
+    sa.add_argument("sprint_id", type=int)
+    sa.add_argument("--issues", required=True, help="Comma-separated issue IDs")
+
+    # Stats
+    st = sub.add_parser("stats", help="Show project statistics")
+    st.add_argument("--project", "-p", type=int)
+
+    args = parser.parse_args()
+
+    # Auto-init if database doesn't exist
+    if not DB_PATH.exists() and args.command != "init":
+        init_db()
+
+    if args.command == "init":
+        init_db()
+    elif args.command == "project":
+        if args.subcommand == "create": project_create(args)
+        elif args.subcommand == "list": project_list(args)
+        else: parser.parse_args(["project", "-h"])
+    elif args.command == "issue":
+        if args.subcommand == "create": issue_create(args)
+        elif args.subcommand == "list": issue_list(args)
+        elif args.subcommand == "show": issue_show(args)
+        elif args.subcommand == "update": issue_update(args)
+        else: parser.parse_args(["issue", "-h"])
+    elif args.command == "comment":
+        if args.subcommand == "add": comment_add(args)
+        else: parser.parse_args(["comment", "-h"])
+    elif args.command == "sprint":
+        if args.subcommand == "create": sprint_create(args)
+        elif args.subcommand == "list": sprint_list(args)
+        elif args.subcommand == "assign": sprint_assign(args)
+        else: parser.parse_args(["sprint", "-h"])
+    elif args.command == "stats":
+        show_stats(args)
+    else:
+        parser.print_help()
+
+
+if __name__ == "__main__":
+    main()
